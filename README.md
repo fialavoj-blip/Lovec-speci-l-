@@ -23,13 +23,18 @@ Logistická regrese se učí z obchodů, jejichž sortiment známe: rozšířeno
 
 Meze: ověření měří shodu s webem obchodu, ne s regálem. Síla jednotlivých důkazů (`SILA` v `model.py`) je zatím předpoklad.
 
+## Upozornění
+
+- **Denní tip** (`Watch.java`): nejvýš jeden denně odpoledne, pro místo posledního použití appky.
+- **Všimni si, kde jsem** (`Here.java`): dobrovolné, vyžaduje polohu „Povolit vždy“. Zhruba po čtvrthodině zjistí přibližnou polohu bez GPS. Tip pošle, až když se člověk zastaví, do 3 km, mezi 10. a 21. hodinou, nejvýš dvakrát denně a na stejném místě nejvýš jednou týdně. Poloha zůstává v telefonu.
+
 ## Spuštění
 
 ```bash
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `node app/test/unit.js`, `node app/test/watch.js` (potřebují Playwright). APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Pravidla sběru
 

@@ -61,6 +61,6 @@ const score=(p,r)=>((p.w||0)+.3)*Math.exp(-p.d/(r*.6));
 // Druh piva určuje barvu ve sklenici i to, jak moc je pivo zajímavé pro tip dne
 const KINDS={sour:["Kyselé a ovocné","#e2557c",1.25],dark:["Tmavé","#3a1d14",1.2],strong:["Silné","#a63f17",1.25],ipa:["IPA a APA","#ee8a1c",1.15],lager:["Ležák","#f3b51f",.8],other:["Speciál","#d9861f",1]};
 function kind(n){const t=ascii(n).replace(/\s*°/g,"°"),deg=+(t.match(/(\d+(?:[.,]\d+)?)°/)||[0,"0"])[1].replace(",",".");
- if(STYLES[4][1].test(t))return"sour";if(STYLES[3][1].test(t))return"dark";if(deg>=16||/imperial|bock|barrel|barley/.test(t))return"strong";if(STYLES[1][1].test(t))return"ipa";if(deg>=14)return"strong";if(deg>=8&&deg<=13||/lezak|pils/.test(t))return"lager";return"other"}
+ if(STYLES[4][1].test(t))return"sour";if(STYLES[3][1].test(t))return"dark";if(deg>=18||/imperial|bock|barrel|barley/.test(t))return"strong";if(STYLES[1][1].test(t))return"ipa";if(deg>=14)return"strong";if(deg>=8&&deg<=13||/lezak|pils/.test(t))return"lager";return"other"}
 // Co stojí za upozornění: šance aspoň 65 %, záznam nejvýš 14 dní starý, vybraný druh nebo hlídaný pivovar, a neposlané v posledních 21 dnech
 function pickTip(beers,{kinds=[],watch=[],sent={},now}){return beers.filter(o=>!isBig(o.brew)&&o.best.p>=.65&&(o.best.stock||o.best.age<=14)&&(watch.includes(key(o.brew))||kinds.includes(kind(o.n)))&&!(now-(sent[o.id]||0)<21*DAY)).map(o=>({o,v:o.rank*KINDS[kind(o.n)][2]*(watch.includes(key(o.brew))?2:1)})).sort((a,b)=>b.v-a.v)[0]?.o||null}
