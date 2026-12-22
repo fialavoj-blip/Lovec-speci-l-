@@ -25,7 +25,7 @@ function withReports(p,s,b,rep,now){const r=rep.filter(r=>r.s===s&&r.b===b).pop(
 const STYLES=[["Všechno",/./],["IPA a APA",/ipa|apa\b|pale ale|neipa|hazy/],["Ležáky",/(11|12)°(?!.*(ipa|apa|ale|stout|sour|gose))|lezak|pils/],["Tmavá a stouty",/stout|porter|tmav|cern[ey]|black/],["Kyselá a ovocná",/sour|gose|kysel|berliner|lambic|visen|malin|kriek|merun|mango|svestk/],["Silná od 14°",/(1[4-9]|2\d|3\d)(?:[.,]\d)?°|imperial|bock/]];
 const styleOk=(n,i)=>STYLES[i][1].test(ascii(n).replace(/\s*°/g,"°"));
 // Odkud víme, že tam pivo je (kódy vydává sbirac/model.py)
-const SRC={1:"skladem v e-shopu obchodu",2:"v nabídce na webu obchodu",3:"obchod uvádí sám pivovar",4:"v aktuálním letáku",5:"regionální výběr Kauflandu",6:"přímo v pivovaru",7:"odhad modelu podle vzdálenosti a rozšířenosti",8:"uvádí mapa OpenStreetMap",9:"pivovar uvádí tenhle řetězec"};
+const SRC={1:"skladem v e-shopu obchodu",2:"v nabídce na webu obchodu",3:"obchod uvádí sám pivovar",4:"v aktuálním letáku",5:"regionální výběr Kauflandu",6:"přímo v pivovaru",7:"odhad modelu podle vzdálenosti a rozšířenosti",8:"uvádí mapa OpenStreetMap",9:"pivovar uvádí tenhle řetězec",10:"spočítané kusy na regálu"};
 const HOME=new Set(["retez","pivoteka","napoje","pivovar"]),OUT=new Set(["hospoda","pivovar"]);
 const fits=(t,mode)=>!mode||(mode===1?HOME:OUT).has(t);
 // Data ze sběrače stárnou: po dvou dnech jistota konkrétních piv klesá na polovinu každých 10 dní, u pivovarů každých 60
@@ -38,8 +38,8 @@ function build({pos,radius,feed,pubs=[],det={},bottles=[],rep=[],now,mode=0}){
  const fresh=(s,n)=>rep.some(r=>r.s===s&&r.b===n&&now-r.t<DAY);
  for(const m of feed.mista){if(!fits(m.t,mode)||Math.abs(m.p[0]-pos[0])*111>radius)continue;const d=km(pos,m.p);if(d>radius)continue;
   const base={s:m.i,name:m.n,addr:m.a,url:m.w,pos:m.p,d,t:m.t,age:old};const ex={};
-  for(const[n,i,c,p]of m.x){const bn=feed.piv[i][1],q=withReports(p/100*aging(old,10),m.i,n,rep,now);(ex[i]??=[]).push(n);if(q>=.12||fresh(m.i,n))beer(n,bn,{...base,p:q,price:c||"",src:m.t==="retez"?[4]:p>80?[1]:[2],rb:n})}
-  for(const[i,p,src]of m.b){const bn=feed.piv[i][1],q=withReports(p/100*aging(old,60),m.i,bn,rep,now);if(q>=.1||fresh(m.i,bn))brew(bn,{...base,p:q,src,what:(ex[i]||[]).slice(0,6),rb:bn})}}
+  for(const[n,i,c,p,ks]of m.x){const bn=feed.piv[i][1],q=withReports(p/100*aging(old,10),m.i,n,rep,now);(ex[i]??=[]).push(n);if(q>=.12||fresh(m.i,n))beer(n,bn,{...base,p:q,price:c||"",src:ks?[10]:m.t==="retez"?[4]:p>80?[1]:[2],ks,rb:n})}
+  for(const[i,p,src]of m.b){const bn=feed.piv[i][1],q=withReports((mode===1&&m.h?m.h:p)/100*aging(old,60),m.i,bn,rep,now);if(q>=.1||fresh(m.i,bn))brew(bn,{...base,p:q,src,what:(ex[i]||[]).slice(0,6),rb:bn})}}
  const near=pubs.map(p=>({...p,d:km(pos,p.pos)})).filter(p=>p.d<=radius).sort((a,b)=>a.d-b.d);
  if(mode!==1)for(const p of near){const t=det[p.id];if(!t)continue;const older=(now-t.t)/DAY,sum=t.beers.reduce((a,b)=>a+chance(b.age+older,b.cnt),0),cut=Math.min(1,TAPS/sum);
   // Hospoda má omezený počet píp: když součet šancí přeleze 8, úměrně je srazíme

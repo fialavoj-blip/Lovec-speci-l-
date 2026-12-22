@@ -1,21 +1,22 @@
-"""Model dostupnosti: pro každé místo a pivovar spojí důkazy a naučený odhad a uloží data pro appku.
+"""Model dostupnosti: pro každé místo a pivovar spojí důkazy a naučený odhad, prozkouší se a uloží data pro appku.
 
-1. Naučený odhad (logistická regrese) z obchodů, jejichž sortiment známe z jejich webu:
-   rozšířenost značky v ostatních obchodech, vzdálenost pivovaru, velikost sortimentu.
-2. Důkazy: skladem v e-shopu, sortiment na webu obchodu, web pivovaru, leták, seznam Kauflandu, vlastní pivovar, mapa.
+1. Důkazy: regál, skladem v e-shopu, sortiment na webu, web pivovaru, leták, seznam Kauflandu, vlastní pivovar, mapa.
+2. Naučený odhad tam, kde sortiment neznáme (jadro_modelu.py).
 3. Spojení: P = 1 - součin(1 - p_i), tedy stačí, aby platil aspoň jeden důkaz.
+4. Zkoušky: naslepo na schovaných obchodech, proti skutečnému regálu, a každý den proti dalšímu sběru.
 """
 import collections, datetime, json, math, re, time
 import numpy as np
+from jadro_modelu import *
+from overeni import DOBRY, data, naslepo, shrnuti
 from osm import km
 from spolecne import bez, klic, nacti, uloz
 from vytez import seznam
 
-# Síla důkazů. Jde o předpoklady, ne naměřené hodnoty; zpřesní je hlášení Měli/Neměli.
-SILA = {"sklad": .9, "web": .6, "vyprodano": .05, "odberatel": .5, "retez": .3, "letak": .7, "mapa": .5, "doma": .85}
-KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9}
-VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell", "bohemia", "louka", "restaurant", "automat-matuska"}
-DOBRY = 8     # obchod s aspoň tolika pivovary bereme jako dobře popsaný
+# Síla důkazů. "mereno": spočítáno z regálu Beershopu a z obchodů, které značí i vyprodané (viz zmer()); ostatní je předpoklad.
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "odberatel": .5, "retez": .3, "letak": .7, "mapa": .6, "doma": .85}
+KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10}
+VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 
 
 ODPAD = re.compile(r"(?i)\b(soud\w*|mixpack|výběr|balíček|dárkov\w*|sada|kazet\w*|sklenic\w*|půllitr\w*|tričk\w*|poukaz\w*|nealko\w*)\b")
@@ -27,7 +28,7 @@ def nazev(n, p):
     j = p["j"]
     n = re.sub(r"^[·•*\-–\s]*(např\.\s*)?", "", n)
     n = re.sub(r"(?i)^(pivo|pivovar|minipivovar)\s+(?=\S+\s)", "", re.sub(r"(?i)^pivo\s+(?=\S+\s)", "", n))
-    if not re.match(re.escape(bez(j)), bez(n)):
+    if not re.match(re.escape(bez(j)).replace(r"\ ", "[ -]"), bez(n)):
         n = j + " " + re.sub(rf"(?i)\s*[-–]?\s*(pivovar\w*\s+)?{re.escape(j)}\w*", "", n).strip()
     n = re.sub(r"\s*[|/]?\s*\b(alk\.?\s*)?\d+(?:[.,]\d+)?\s*%.*$", "", n)
     n = re.sub(r"\s*[|›»]\s*", " ", n)
@@ -40,50 +41,83 @@ def jmeno(p):
     return p["j"] if p.get("znacka") and not n.lower().endswith("pivovar") else n
 
 
-def rysy(pop, d, vel):
-    return np.stack([np.ones_like(pop), np.log(pop), np.where(np.isnan(d), 0, -np.log1p(np.nan_to_num(d) / 15)), np.isnan(d).astype(float), np.full_like(pop, math.log(vel))], -1)
+def regaly(mista):
+    """{id prodejny: (sloupec v regal.json)}"""
+    b = [m for m in mista if "beershop.cz" in m["web"]]
+    return {min(b, key=lambda m: km(m["pos"], c))["id"]: s for c, s in (((50.104, 14.474), 2), ((49.212, 16.572), 3))} if b else {}
 
 
-def nauc(X, y, l2=1.0):
-    w = np.zeros(X.shape[1])
-    for _ in range(40):
-        p = 1 / (1 + np.exp(-X @ w)); g = X.T @ (p - y) + l2 * np.r_[0, w[1:]]
-        w -= np.linalg.solve((X * (p * (1 - p))[:, None]).T @ X + l2 * np.eye(len(w)), g)
-    return w
+def zmer(D, R, web_bs):
+    """Kolik toho, co web obchodu uvádí, je opravdu k mání? -> po obchodech [pivovarů uvedených, z nich k mání]"""
+    o = {}
+    for w, p in D["piva"].items():
+        f = collections.defaultdict(list)
+        for n, k, c, s in p:
+            if s is not None: f[k].append(s)
+        if sum(0 in v for v in f.values()) >= 2 and any(1 in v for v in f.values()): o[w] = [len(f), sum(1 in v for v in f.values())]
+    for s, n in ((2, "Beershop Praha"), (3, "Beershop Brno")):
+        reg = {x[1] for x in R if x[s] > 0}
+        if web_bs and reg: o[n] = [len(web_bs), len(web_bs & reg)]
+    return o
 
 
-def auc(y, p):
-    r = np.empty(len(p)); o = np.argsort(p); r[o] = np.arange(1, len(p) + 1); n = y.sum()
-    return (r[y == 1].sum() - n * (n + 1) / 2) / (n * (len(y) - n))
+def denni_zkouska(stara, D, K_nove):
+    """Známka z minula: co jsme u konkrétních piv v obchodech předpověděli a jak to dopadlo při dalším sběru"""
+    if not stara or D["cas"] - stara["cas"] < 12 * 3600: return
+    p, y = [], []
+    for m in stara["mista"]:
+        nove = D["piva"].get(m["w"]) if m["t"] != "retez" and m["w"] else None
+        if not nove: continue
+        stav = {bez(z): s for n, k, c, s in nove if k in K_nove for z in [nazev(n, K_nove[k])] if z}
+        for x in m["x"]:
+            s = stav.get(bez(x[0]), 0)
+            if s is not None: p.append(x[3] / 100); y.append(s)
+    if len(p) < 30: return
+    h = nacti("historie.json", []); den = datetime.date.today().isoformat()
+    h = [x for x in h if x["den"] != den] + [{"den": den, "piv": len(p), "cekano": round(sum(p) / len(p), 3), "skutecnost": round(sum(y) / len(y), 3)}]
+    uloz("historie.json", h[-400:]); print("denní zkouška", h[-1])
 
 
 def hlavni():
-    piv = {k: v for k, v in seznam().items() if k not in VEL and not k.endswith("-n11202515837")}
-    D, mista = nacti("dukazy.json"), nacti("mista.json")
+    piv = {k: v for k, v in seznam().items() if k not in VEL}
+    D, mista, R = nacti("dukazy.json"), nacti("mista.json"), (nacti("regal.json") or {"piva": [], "cas": 0})
     K = list(piv); I = {k: i for i, k in enumerate(K)}
     P = np.array([piv[k]["pos"] or [np.nan, np.nan] for k in K], float)
-    vzd = lambda pos: 12742 * np.arcsin(np.sqrt(np.sin(np.radians(P[:, 0] - pos[0]) / 2) ** 2 + np.cos(np.radians(pos[0])) * np.cos(np.radians(P[:, 0])) * np.sin(np.radians(P[:, 1] - pos[1]) / 2) ** 2))
-    podle = {}
+    vzd = lambda pos: vzdal(P, pos)
+    T = data(D, mista, K, I); N = len(T); reg_id = regaly(mista)
+    Y = np.array([[k in b for k in K] for _, _, b in T], float); SP = np.array([m["pos"] for _, m, _ in T]); dist = np.array([vzd(s) for s in SP])
+    w = nauc([rysy(Y, SP, i, SP[i], dist[i]) for i in range(N)], Y)
+    # Kolik pivovarů vedou obchody daného typu: skutečná rozdělení. Pivotéka bez údajů něco vede jistě, prodejna nápojů často nic.
+    zna = [(m["typ"], len([k for k in D["obchody"].get(m["web"], {}) if k in I])) for m in {m["web"]: m for m in mista if m["web"] and m["typ"] != "retez"}.values()]
+    vel = {"pivoteka": kvantily([n for t, n in zna if t == "pivoteka" and n > 0]), "napoje": kvantily([n for t, n in zna if t == "napoje"])}
+
+    # --- Zkoušky ---
+    pr = naslepo(Y, SP, dist)
+    obl = collections.defaultdict(list)          # vždy schováme celou oblast 25 km
+    for b in range(N):
+        d = vzdal(SP, SP[b]); q = np.where(d <= 25)[0]
+        if len(q) < 2: continue
+        d = vzdal(SP[q], SP[b] + .01)
+        for k in range(len(K)):
+            if 0 < Y[q, k].sum() < len(q): obl["nejblizsi"].append(Y[q, k][np.argmin(d)])
+    web_bs = {k for w_, b in D["obchody"].items() if "beershop.cz" in w_ for k in b if k in I}
+    Z = zmer(D, [x for x in R["piva"] if x[1] in I], web_bs)
+    prevod = sum(b for a, b in Z.values()) / sum(a for a, b in Z.values()) if Z else SILA["web"]
+    SILA["web"] = round(min(.85, max(.4, prevod)), 2)
+    regal = []
+    bez_bs = [i for i in range(N) if "beershop.cz" not in T[i][0]]
+    w2 = nauc([rysy(Y[bez_bs], SP[bez_bs], a, SP[i], dist[i]) for a, i in enumerate(bez_bs)], Y[bez_bs])
     for m in mista:
-        if m["web"] in D["obchody"] and m["typ"] != "retez": podle.setdefault(m["web"], m)
-    S = [(w, m, {k for k in D["obchody"][w] if k in I}) for w, m in podle.items()]
-    S = [s for s in S if len(s[2]) >= DOBRY]
-    Y = np.array([[k in b for k in K] for _, _, b in S], float); N = len(S); tot = Y.sum(0)
-    dist = np.array([vzd(m["pos"]) for _, m, _ in S])
-    Xs = [rysy((tot - Y[i] + .3) / N, dist[i], Y[i].sum()) for i in range(N)]
-    # Ověření: vždy vynecháme jeden obchod, naučíme se na zbytku a předpovíme ho
-    pr, zak = np.zeros_like(Y), np.zeros_like(Y)
-    for i in range(N):
-        w = nauc(np.concatenate([Xs[j] for j in range(N) if j != i]), np.delete(Y, i, 0).ravel())
-        pr[i] = 1 / (1 + np.exp(-Xs[i] @ w)); zak[i] = (tot - Y[i] + .3) / N
-    y, p, z = Y.ravel(), pr.ravel(), np.minimum(1, zak.ravel())
-    kos = [(round(float(p[q].mean()), 2), round(float(y[q].mean()), 2), int(q.sum())) for a, b in ((0, .05), (.05, .15), (.15, .3), (.3, .5), (.5, .7), (.7, 1.01)) for q in [(p >= a) & (p < b)] if q.any()]
-    prvni = [float(Y[i][np.argsort(-pr[i])[:10]].mean()) for i in range(N)]
-    w = nauc(np.concatenate(Xs), y)
-    zprava = {"obchodu": N, "pivovaru": len(K), "auc": round(float(auc(y, p)), 3), "auc_jen_rozsirenost": round(float(auc(y, z)), 3), "brier": round(float(((p - y) ** 2).mean()), 4), "brier_prumer": round(float(((y.mean() - y) ** 2).mean()), 4), "z_deseti_nejpravdepodobnejsich": round(sum(prvni) / N * 10, 1), "kalibrace_[predpoved,skutecnost,pocet]": kos, "vahy": [round(float(x), 3) for x in w]}
-    print(json.dumps(zprava, ensure_ascii=False, indent=1))
-    med = {"pivoteka": float(np.median(Y.sum(1))), "napoje": 6.0}
-    pop = (tot + .3) / (N + 1)
+        s = reg_id.get(m["id"])
+        if not s or not R["piva"]: continue
+        je = {x[1] for x in R["piva"] if x[s] > 0}; y = np.array([k in je for k in K], float)
+        p = odhad(rysy(Y[bez_bs], SP[bez_bs], None, m["pos"], vzd(m["pos"])), w2, kvantily(Y[bez_bs].sum(1))); o = np.argsort(-p)[:10]
+        regal.append({"mesto": {2: "Praha", 3: "Brno"}[s], "auc": round(auc(y, p), 3), "tipy": [[jmeno(piv[K[i]]), round(float(p[i]), 2), int(y[i])] for i in o], "nahoda": round(float(10 * y.mean()), 1)})
+    nej = float(np.mean(obl["nejblizsi"])) if obl["nejblizsi"] else 0
+    zprava = {"obchodu": N, "pivovaru": len(K), "naslepo": shrnuti(Y, pr), "kalibrace": kalibrace(Y.ravel(), pr.ravel()), "regal": regal,
+              "cesta": {"situaci": len(obl["nejblizsi"]), "nejblizsi_pivoteka": round(10 * nej * prevod, 1), "podle_appky": round(10 * prevod, 1)}, "web_na_regal": Z, "vahy": [round(float(x), 3) for x in w]}
+    print(json.dumps(zprava, ensure_ascii=False))
+    stara = nacti("app.json"); denni_zkouska(stara, D, piv)
 
     e = collections.defaultdict(lambda: collections.defaultdict(dict))   # místo -> pivovar -> zdroj -> p
     for k, d in D["dodavky"].items():
@@ -100,17 +134,28 @@ def hlavni():
         if m["typ"] != "retez":
             web = D["obchody"].get(m["web"], {}) if m["web"] else {}
             zn = len([k for k in web if k in I])
+            stavy = collections.defaultdict(list)
+            for n, k, c, sk in D["piva"].get(m["web"], []) if m["web"] else []: stavy[k].append(sk)
             for k in web:
-                if k in I: E[k]["web"] = SILA["web"] * .5 ** (stari / 45)
-            for n, k, c, sk in D["piva"].get(m["web"], []) if m["web"] else []:
-                if k not in I: continue
-                q = SILA["sklad"] * .5 ** (stari / 7) if sk == 1 else SILA["vyprodano"] if sk == 0 else SILA["web"] * .5 ** (stari / 30)
-                if sk == 1: E[k]["sklad"] = q
-                if sk != 0: piva.append([n, k, c, q])
-            # Naučený odhad doplňuje obchody bez webu; kde sortiment známe, jen málo přidává
-            q = 1 / (1 + np.exp(-rysy(pop, d, med.get(m["typ"], 6)) @ w)) * (.15 if zn >= DOBRY else .8)
-            for i in np.argsort(-q)[:40]:
-                if q[i] >= .08: E[K[i]]["model"] = float(q[i])
+                # Když obchod u pivovaru značí jen vyprodaná piva, zmínka na webu nic neznamená
+                vse_pryc = stavy[k] and all(x == 0 for x in stavy[k])
+                if k in I: E[k]["web"] = .1 if vse_pryc else SILA["web"] * .5 ** (stari / 45)
+            s = reg_id.get(m["id"])
+            if s and R["piva"]:
+                sr = max(0, (time.time() - R["cas"]) / 86400); E.clear()
+                for n, k, a, b, c, u in R["piva"]:
+                    ks = (a, b)[s - 2]
+                    if k in I and ks: q = SILA["regal"] * .5 ** (sr / 10) * (1 if ks > 2 else .85); E[k]["regal"] = max(q, E[k].get("regal", 0)); piva.append([n, k, c, q, ks])
+            else:
+                for n, k, c, sk in D["piva"].get(m["web"], []) if m["web"] else []:
+                    if k not in I: continue
+                    q = SILA["sklad"] * .5 ** (stari / 7) if sk == 1 else SILA["vyprodano"] if sk == 0 else SILA["web"] * .5 ** (stari / 30)
+                    if sk == 1: E[k]["sklad"] = q
+                    if sk != 0: piva.append([n, k, c, q])
+            if not s:
+                q = odhad(rysy(Y, SP, None, m["pos"], d), w, [zn] if zn >= DOBRY else vel[m["typ"]]) * (.3 if zn >= DOBRY else 1)
+                for i in np.argsort(-q)[:40]:
+                    if q[i] >= .08 and not (zn >= DOBRY and K[i] in web): E[K[i]]["model"] = float(q[i])
         else:
             for k, l in letak[m["ret"]].items():
                 E[k]["letak"] = SILA["letak"]; piva += [[n, k, c, SILA["letak"]] for n, c in l]
@@ -135,17 +180,17 @@ def hlavni():
             if 1 - q >= .1: b.append([I[k], round((1 - q) * 100), sorted(KOD[x] for x in z)])
         if b or piva:
             b.sort(key=lambda x: -x[1])
-            out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": m["adr"], "w": m["web"], "b": b[:45], "x": [[z, I[k], c if 15 <= c <= 400 else 0, round(q * 100)] for n, k, c, q in piva for z in [nazev(n, piv[k])] if z][:120]})
+            out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": m["adr"], "w": m["web"], "b": b[:45], "x": [[z, I[k], c if 15 <= c <= 400 else 0, round(q * 100)] + ks for n, k, c, q, *ks in piva for z in [nazev(n, piv[k])] if z][:200]})
     for k, v in piv.items():
         if v.get("web") is not None and v["pos"] and not (v.get("znacka") and not v["web"]):
-            out.append({"i": "p-" + k, "n": v["n"], "t": "pivovar", "p": v["pos"], "a": "", "w": v["web"], "b": [[I[k], round(SILA["doma"] * 100), [KOD["doma"]]]], "x": []})
+            out.append({"i": "p-" + k, "n": v["n"], "t": "pivovar", "p": v["pos"], "a": "", "w": v["web"], "b": [[I[k], round(SILA["doma"] * 100), [KOD["doma"]]]], "x": [], "h": 75 if D["dodavky"].get(k, {}).get("sebou") else 30})
     for h in nacti("hospody.json", []):
-        b = [[I[k], round(SILA["mapa"] * 100), [KOD["mapa"]]] for k in h["b"] if k in I]
+        st = max(0, datetime.date.today().year + datetime.date.today().month / 12 - (int(h["rok"][:4]) + int(h["rok"][5:7]) / 12)) if h.get("rok") else 3
+        b = [[I[k], round(SILA["mapa"] * .5 ** (st / 4) * 100), [KOD["mapa"]]] for k in h["b"] if k in I]
         if b: out.append({"i": h["id"], "n": h["n"], "t": "hospoda", "p": h["pos"], "a": h["adr"], "w": h["web"], "b": b, "x": []})
-    stara = nacti("app.json")
     if N < 15 or stara and len(out) < .7 * len(stara["mista"]) or stara and sum(len(x["x"]) for x in out) < .3 * sum(len(x["x"]) for x in stara["mista"]):
         raise SystemExit("Výsledek je podezřele malý, nechávám předchozí data")
-    uloz("app.json", {"v": 1, "cas": D["cas"], "piv": [[k, jmeno(piv[k]), piv[k]["pos"], piv[k]["web"]] for k in K], "mista": out})
+    uloz("app.json", {"v": 1, "cas": D["cas"], "test": zprava, "piv": [[k, jmeno(piv[k]), piv[k]["pos"], piv[k]["web"]] for k in K], "mista": out})
     uloz("overeni.json", zprava)
     print(len(out), "míst", collections.Counter(x["t"] for x in out), "piv", sum(len(x["x"]) for x in out))
 

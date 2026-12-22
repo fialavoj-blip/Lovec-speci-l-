@@ -11,13 +11,20 @@ NENI = re.compile(r"(?i)\b(vyprodáno|není skladem|nedostupn|není k dispozici|
 CENA = re.compile(r"(\d{2,4})(?:[.,]\d{2}|,-)?\s*(?:Kč|CZK)")
 
 
+STEJNE = {"knizeci": "knizeci-pivovar-plasy", "broumov": "opat", "bohemia": "regent", "nachod": "primator", "konicek-vojkovice": "konicek", "hostivar-1": "hostivar", "hostivar-h2": "hostivar", "beskydsky-pivovarek": "beskydsky", "obora-malsice": "obora"}
+VYRAD = {"malt", "restaurant", "automat-matuska", "louka-", "kobyla", "sladovna", "lazne", "hotel", "burgr-s-fresh-burger-bistro"}
+
+
 def seznam():
     v = {}
     for p in nacti("pivovary.json", []):
-        if p["velky"]: continue
+        if p["velky"] or p["k"] in VYRAD: continue
+        k = STEJNE.get(p["k"], re.sub(r"-[nwr]\d{6,}$", "", p["k"]))
+        if k != p["k"] and k in v: continue
+        p = p | {"k": k}
         v[p["k"]] = {"k": p["k"], "n": p["n"], "j": jadro(p["n"]), "pos": p["pos"], "web": p["web"]}
     for n, pos in nacti("doplnky.json")["pivovary"]:
-        k = klic(n)
+        k = klic(n); k = STEJNE.get(k, k)
         s = v.get(k)
         v[k] = {"k": k, "n": n, "j": jadro(n) if "ivovar" in n else n, "pos": (s or {}).get("pos") or pos, "web": (s or {}).get("web", ""), "znacka": True}
     return v
@@ -78,9 +85,13 @@ CHAINS = {"Kaufland": r"Kaufland\w*", "Globus": r"Globus\w*", "Lidl": r"Lidl\w*"
 KDE = re.compile(r"kde|koup|odber|prodej|distrib|dostan|partner|toci|najd|kontakt|sezen")
 
 
+SEBOU = re.compile(r"(?i)s sebou|podnikov\w+ prodejn|prodejna piva|pivovarsk\w+ prodejn|e-?shop|lahvov|lahve|láhve|plechov|\bPET\b|stáčen|stočíme|osobní odběr")
+
+
 def pivovar(stranky, mista_web, mista_jmeno, mesta):
     """Kam pivovar podle vlastního webu dodává -> (řetězce, místa, města)"""
     ret, mi, me = set(), set(), collections.Counter()
+    sebou = sum(bool(SEBOU.search("\n".join(radky(h)))) for _, h in stranky)
     for u, h in stranky:
         for a in re.findall(r'href=["\'](https?://[^"\'#]+)', h):
             d = urllib.parse.urlsplit(a).netloc.removeprefix("www.")
@@ -91,7 +102,7 @@ def pivovar(stranky, mista_web, mista_jmeno, mesta):
         for n, i in mista_jmeno.items():
             if n in t: mi.update(i)
         me.update(m for m in set(re.findall(r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-zà-ž]{3,}(?: (?:nad|pod|u|v|na) [A-ZÁ-Ž][a-zà-ž]+| [A-ZÁ-Ž][a-zà-ž]{3,})?", t)) if m in mesta)
-    return ret, mi, me
+    return ret, mi, me, sebou
 
 
 _V = None
@@ -121,8 +132,8 @@ def hlavni():
         f = p["web"] and soubor(p["web"], "pivovar")
         if f and f.exists():
             s = json.loads(f.read_text()); vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
-            r, mi, me = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
-            if r or mi or me: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80]}
+            r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
+            if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
     uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod})
     print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod))
     return obch, piva, dod

@@ -6,11 +6,11 @@ SERVERY = ["https://overpass.openstreetmap.fr/api/interpreter", "https://overpas
 O = 'area["ISO3166-1"="CZ"][admin_level=2]->.a;'
 
 
-def dotaz(q):
+def dotaz(q, vystup="center tags"):
     for u in SERVERY:
         for _ in range(2):
             try:
-                _, t, _ = _get(u, urllib.parse.urlencode({"data": f"[out:json][timeout:120];{O}({q};);out center tags;"}).encode(), 60_000_000, 150)
+                _, t, _ = _get(u, urllib.parse.urlencode({"data": f"[out:json][timeout:120];{O}({q};);out {vystup};"}).encode(), 60_000_000, 150)
                 e = json.loads(t)["elements"]
                 if e:
                     return e

@@ -69,7 +69,7 @@ const bg=k=>`background:${{sour:"#f58fab",dark:"#3a1d14",strong:"#dd7a45",ipa:"#
 const liquid=k=>k==="dark"?"#7a4029":k;
 const kindOf=o=>kind(o.id[0]==="b"?o.n:o.best.what?.[0]||"ležák");
 const many=(c,a,b,z)=>`${c} ${c===1?a:c<5?b:z}`;
-const seen=x=>x.stock?`${x.stock} ks na prodejně`:x.cnt?ago(x.age):SRC[x.src[0]].replace(/ podle vzdál.*/,"");
+const seen=x=>x.stock||x.ks?`${x.stock||(x.ks>9?"10 a víc":x.ks)} ks na regálu`:x.cnt?ago(x.age):SRC[x.src[0]].replace(/ podle vzdál.*/,"");
 const TYP={retez:"Supermarket",pivoteka:"Pivotéka",napoje:"Prodejna nápojů",pivovar:"Pivovar",hospoda:"Hospoda"};
 function row(o){const x=o.best,k=o.pl.length;
  return`<button class="li" data-open="${esc(o.id)}">${glass(x.p,kindOf(o))}<span><h3>${esc(o.n)}</h3><p>${esc(x.name)}${k>1?` a ${many(k-1,"další místo","další místa","dalších míst")}`:""}</p><p class="s">${far(x.d)}, ${seen(x)}</p></span><span class="n">${ten(x.p)}${x.price?`<small>${esc(x.price)} Kč</small>`:""}</span></button>`}
@@ -80,7 +80,7 @@ const ORD=[["Nejlepší trefa",(a,b)=>b.rank*KINDS[kind(b.n)][2]-a.rank*KINDS[ki
 const modes=()=>`<div class="seg mode" role="group" aria-label="Co hledáš">${["Všude","Koupit domů","Na místě"].map((n,i)=>`<button data-mode="${i}" aria-pressed="${i===st.mode}">${n}</button>`).join("")}</div>`;
 const updated=()=>{const d=Math.round((Date.now()/1000-feed.cas)/86400);return d<1?"dnes":d<2?"včera":`před ${d} dny`};
 const more=(l)=>l.length>shown?`<button class="more" data-more="1">Ukázat další (${l.length-shown})</button>`:"";
-const about=()=>{const c=feed.mista.reduce((a,m)=>(a[m.t]=(a[m.t]||0)+1,a),{});return`<details><summary>Odkud to vím a jak vzniká šance</summary><p>Data aktualizovaná ${updated()}. Pokrývají ${c.pivoteka+c.napoje} pivoték a prodejen nápojů, ${c.retez} supermarketů, ${c.pivovar} pivovarů a ${c.hospoda} hospod.</p><p>Spojuju e-shopy a weby obchodů, weby pivovarů, letáky, regionální výběr Kauflandu a mapu OpenStreetMap (© přispěvatelé, ODbL). Kde sortiment neznám, dopočítá ho model: čím blíž pivovar a čím rozšířenější značka, tím vyšší šance.</p><p>„8 z 10“ znamená, že bych čekal úspěch v osmi z deseti takových cest. Je to odhad, ne záruka. Měli a Neměli ho opravují.</p></details>`};
+const about=()=>`<button class="peek" data-how="1"><span><b>Jak to vím?</b>Podívej se, odkud beru data, kam pivo doteče a jak jsem dopadl proti skutečnému regálu.</span>${[["lager",.4],["ipa",.65],["strong",.9]].map(([k,p])=>glass(p,k)).join("")}</button>`;
 function vBeers(){const all=visible().filter(o=>styleOk(o.n,sty)).sort(ORD[order][1]),t=!order&&!sty&&all[0]?.best.p>=.5?all[0]:null,l=t?all.slice(1):all,s=APP&&st.mode!==2&&shopNear(),left=last.near.filter(p=>!det[p.id]).length;
  const br=all.length<10&&!sty?last.brews.filter(o=>!isBig(o.n)).slice(0,8):[];
  return modes()+(t?`<button class="tip ${dk(kind(t.n))}" style="${bg(kind(t.n))}" data-open="${esc(t.id)}"><div><b>Nejlepší trefa</b><h2>${esc(t.n)}</h2><b class="n">Šance ${ten(t.best.p)}</b>${esc(t.best.name)}, ${far(t.best.d)}<br>${seen(t.best)[0].toUpperCase()+seen(t.best).slice(1)}</div>${glass(t.best.p,liquid(kind(t.n)))}</button>`:"")
@@ -105,7 +105,7 @@ function vDetail(o){const beer=o.id[0]==="b",k=kindOf(o),x=o.best,b=beer?o.brew:
  const place=x=>{const r=st.rep.filter(r=>r.s===x.s&&r.b===x.rb).pop();return`<div class="pl"><h3>${esc(x.name)}<span>${ten(x.p)}</span></h3><p>${TYP[x.t]}, ${x.addr?esc(x.addr)+", ":""}${far(x.d)}${beer&&x.price?`, ${esc(x.price)} Kč`:""}</p>${x.what?.length?`<p>${x.what.map(esc).join(", ")}</p>`:""}<p class="s">Proč: ${x.stock?`na prodejně ${x.stock} ks`:x.cnt?`naposledy tam bylo ${ago(x.age)}, celkem ${many(x.cnt,"zapsané pivo","zapsaná piva","zapsaných piv")}`:x.src.map(s=>SRC[s]).join(", ")}</p>
   <div class="act"><a class="cta" href="${nav(x)}">Navigovat</a>${x.stock?"":`<button data-rep="1" data-s="${x.s}" data-b="${esc(x.rb)}" class="${r?.ok?"on":""}">Měli</button><button data-rep="0" data-s="${x.s}" data-b="${esc(x.rb)}" class="${r&&!r.ok?"on":""}">Neměli</button>`}</div>${web(x.url)?`<a class="t" href="${esc(x.url)}">Web místa</a>`:""}</div>`};
  const mate=beer?visible().filter(y=>y.id!==o.id&&y.pl.some(p=>p.s===x.s)).slice(0,6):visible().filter(y=>key(y.brew)===key(o.n)).slice(0,8);
- return`<div><div class="hero ${dk(k)}" style="${bg(k)}"><button class="bk" data-back="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zpět</button><div class="tx"><b>${beer?KINDS[k][0]:"Pivovar"}</b><h2 id="dt">${esc(o.n)}</h2><p class="n">Šance ${ten(x.p)}</p></div>${glass(x.p,liquid(k),"g")}</div>
+ return`<div><div class="hero ${dk(k)}" style="${bg(k)}"><button class="bk" data-back="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zpět</button><div class="tx"><b>${beer?KINDS[k][0]:"Pivovar"}</b><h2 id="dt">${esc(o.n)}</h2><p class="n">Šance ${ten(x.p)}</p><button class="why" data-how="${esc(b)}">Proč zrovna tolik?</button></div>${glass(x.p,liquid(k),"g")}</div>
  <div class="in">${o.pl.slice(0,10).map(place).join("")}${o.pl.length>10?`<p class="s" style="margin-top:14px">A ${many(o.pl.length-10,"další místo","další místa","dalších míst")} s menší šancí nebo dál.</p>`:""}
  <button class="sw" role="switch" data-watch="${esc(b)}" aria-checked="${w}">Hlídat pivovar ${esc(b)}<i></i></button>
  ${mate.length?`<h2 class="h">${beer?"Když už tam budeš":"Jejich piva v okolí"}</h2>${mate.map(row).join("")}`:""}</div></div>`}
@@ -119,7 +119,7 @@ function draw(){if(WATCH)return;const on=!!st.pos;$("intro").hidden=on;$("top").
 // Detail a tlačítko Zpět v Androidu. window.back vrací true, když bylo co zavřít.
 // Tip z cesty nese i místo ("b…@50.1,14.4"), ať se detail otevře tam, kde vznikl
 const openItem=x=>{const[,id,la,lo]=x.match(/^(.*?)(?:@([\d.-]+),([\d.-]+))?$/s);if(la){st.pos=[+la,+lo];st.gps=true;st.name="";st.km=Math.max(5,st.km);$("city2").value="";save()}cur=id;$("detail").hidden=true;draw();$("detail").querySelector(".bk")?.focus({preventScroll:true})};window.openItem=openItem;
-window.back=()=>{if(cur){const id=cur;cur=null;draw();document.querySelector(`[data-open="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return true}if(tab){tab=0;draw();return true}return false};
+window.back=()=>{if(!$("how").hidden){closeHow();return true}if(cur){const id=cur;cur=null;draw();document.querySelector(`[data-open="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return true}if(tab){tab=0;draw();return true}return false};
 
 // Běh na pozadí: appka otevře stránku s #watch, ta najde tip, předá ho systému a skončí
 const WATCH=/^#(watch|here)$/.test(location.hash);
@@ -141,7 +141,7 @@ const panel=o=>{$("panel").hidden=!o;$("where").setAttribute("aria-expanded",o)}
 window.gps=(p,e,quiet)=>{$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";$("city2").value="";save();panel(false);start()};
 $("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("Zjišťuji polohu…");Android.locate()};
 $("city").onchange=$("city2").onchange=e=>{const c=e.target.value;if(!c)return;st.name=c;st.pos=cities[c];st.gps=false;$("city2").value=c;save();panel(false);start()};
-$("where").onclick=()=>panel($("panel").hidden);$("km").onclick=e=>{const k=e.target.dataset.k;if(k){st.km=+k;save();panel(false);start()}};
+$("hw").onclick=()=>openHow();$("where").onclick=()=>panel($("panel").hidden);$("km").onclick=e=>{const k=e.target.dataset.k;if(k){st.km=+k;save();panel(false);start()}};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){tab=+b.dataset.tab;shown=30;draw();scrollTo(0,0)}};
 // Volá Android při návratu do appky. Kdo si vybral město ručně, tomu ho poloha nepřepíše.
 window.resumed=()=>{if(st.gps&&!busy)Android.refresh()};
@@ -149,7 +149,7 @@ window.resumed=()=>{if(st.gps&&!busy)Android.refresh()};
 window.pushed=(ok,off)=>{st.push=ok;save();say(ok||off?"":"Upozornění jsou v telefonu zakázaná. Povolíš je v Nastavení, Aplikace, Lovec speciálů.");draw()};
 window.hereSet=(ok,off)=>{st.here=ok;save();say(ok||off?"":"Bez polohy „Povolit vždy“ a upozornění si nevšimnu, kde jsi. Změníš to v Nastavení, Aplikace, Lovec speciálů, Oprávnění.");draw()};
 function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.dataset;
- if(D.back)back();else if(D.open)openItem(D.open);else if(D.more){shown+=30;draw()}else if(D.sty){sty=+D.sty;shown=30;draw()}else if(D.cat)loadShop(D.cat);else if(D.mode){st.mode=+D.mode;shown=30;save();draw()}
+ if(D.back)back();else if(D.how)openHow(D.how==="1"?null:D.how);else if(D.open)openItem(D.open);else if(D.more){shown+=30;draw()}else if(D.sty){sty=+D.sty;shown=30;draw()}else if(D.cat)loadShop(D.cat);else if(D.mode){st.mode=+D.mode;shown=30;save();draw()}
  else if(D.kind){st.kinds=st.kinds.includes(D.kind)?st.kinds.filter(k=>k!==D.kind):[...st.kinds,D.kind];save();draw()}
  else if(D.un){st.watch=st.watch.filter(w=>w.k!==D.un);save();draw()}
  else if(D.watch){const k=key(D.watch);st.watch=st.watch.some(w=>w.k===k)?st.watch.filter(w=>w.k!==k):[...st.watch,{k,n:D.watch}];save();draw()}
@@ -159,7 +159,7 @@ function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.datase
  else if(D.ver)askDiary();
  else if(D.rep){const ok=D.rep==="1",day=new Date().toDateString(),i=st.rep.findIndex(r=>r.s===D.s&&r.b===D.b&&new Date(r.t).toDateString()===day),old=i>=0?st.rep.splice(i,1)[0]:null;if(!old||old.ok!==ok)st.rep.push({s:D.s,b:D.b,ok,t:Date.now()});save();draw()}}
 $("view").onclick=$("detail").onclick=tap;$("view").onchange=e=>{if(e.target.id==="ord"){order=+e.target.value;draw()}};
-addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)back()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&(cur||!$("how").hidden))back()});
 $("shelf").innerHTML=[[.55,"lager"],[.75,"sour"],[.9,"ipa"],[.7,"dark"],[.5,"strong"]].map(([p,k])=>glass(p,k)).join("");
 if(!APP){$("loc").hidden=$("loc2").hidden=true;if(!st.pos){st.pos=cities.Praha;st.name="Praha"}}
 if(WATCH)location.hash==="#here"?here():watch();else{const id=APP&&Android.opened?.();if(id)openItem(id);

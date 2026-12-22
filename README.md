@@ -13,15 +13,24 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | OpenStreetMap | kde jsou pivovary, pivotéky, prodejny nápojů, supermarkety a hospody | `osm.py`, `hospody.py` |
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |
+| Beershop | skutečné počty kusů na prodejnách Praha a Brno | `regal.py` |
 | Letáky (kupi.cz) | co je v akci ve kterém řetězci a do kdy | `letaky.py` |
 | Kaufland Regionalita | regionální výběr podle prodejny | `data/kaufland.json` |
-| Pivní deníček, Beershop | doplněk, appka se ptá živě jen na požádání, data se sem neukládají | `app/www/app.js` |
+| Pivní deníček | doplněk, appka se ptá živě jen na požádání, data se sem neukládají | `app/www/app.js` |
 
 ## Model
 
-Logistická regrese se učí z obchodů, jejichž sortiment známe: rozšířenost značky, vzdálenost pivovaru, velikost sortimentu. Ověřuje se vždy na obchodě, který při učení neviděla. Poslední výsledek je v `data/overeni.json`.
+- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Síla „regál“ a „web obchodu“ je naměřená (kolik z uvedeného je opravdu k mání), síla letáku, odběratele, řetězce, mapy a vlastního pivovaru je zatím předpoklad (`SILA` v `model.py`).
+- **Naučený odhad** pro místa bez známé nabídky (`jadro_modelu.py`): rozšířenost značky, obliba v okolí a vzdálenost pivovaru. Součet šancí odpovídá velikosti sortimentu, kterou u neznámého obchodu bereme ze skutečných rozdělení.
 
-Meze: ověření měří shodu s webem obchodu, ne s regálem. Síla jednotlivých důkazů (`SILA` v `model.py`) je zatím předpoklad.
+Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appka ho ukazuje v „Jak to vím?“:
+
+1. **Naslepo:** schovaný obchod předpovíme jen z polohy a typu, bez znalosti velikosti sortimentu.
+2. **Regál:** tip pro prodejny Beershopu bez jejich dat proti skutečným počtům kusů.
+3. **Nejbližší pivotéka:** hledám konkrétní pivovar a mám jeden pokus. „Podle appky“ je podíl uvedeného, co je opravdu k mání; nejbližší obchod se násobí stejně.
+4. **Každý den:** předpověď konkrétních piv proti dalšímu sběru, `data/historie.json`.
+
+Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál známe jen u dvou prodejen jedné sítě. Pro supermarkety a hospody zatím měřítko chybí.
 
 ## Upozornění
 
@@ -34,7 +43,7 @@ Meze: ověření měří shodu s webem obchodu, ne s regálem. Síla jednotlivý
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Pravidla sběru
 
