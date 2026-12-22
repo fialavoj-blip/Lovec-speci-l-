@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lovec speciálů</title>
+<meta name="claude:search" content="Czech craft beer finder. Pick a town and distance and see beers and breweries you can buy or drink nearby, drawn as beer glasses: colour shows the style and fill shows the chance it is really there. Tapping one shows the shops, supermarkets, breweries and pubs, why the app thinks so, price and navigation. Browser version of an Android app.">
+<link rel="stylesheet" href="app.css"></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="sklo"><path d="M9 6H79L70 118Q69 123 64 123H24Q19 123 18 118Z"/></clipPath></svg>
+<section id="intro" hidden><div class="shelf" aria-hidden="true" id="shelf"></div><h1>Lovec speciálů</h1><p>Zajímavá piva kolem tebe a šance, že tam opravdu budou.</p>
+<button class="cta" id="loc">Najít piva kolem mě</button><label for="city">Nebo vyber město</label><select id="city"><option value="">Vybrat…</option></select></section>
+<header id="top" hidden><button id="where" aria-expanded="false" aria-controls="panel"></button><div id="panel" hidden><button class="cta" id="loc2">Použít moji polohu</button><label for="city2">Město</label><select id="city2"></select><span class="lb">Jak daleko dojedeš</span><div class="seg" id="km" role="group" aria-label="Vzdálenost"></div></div></header>
+<p id="msg" role="status" hidden></p><div id="prog" role="status"></div>
+<main id="view"></main>
+<nav id="nav" hidden><button data-tab="0"></button><button data-tab="1"></button><button data-tab="2"></button></nav>
+<section id="detail" role="dialog" aria-modal="true" aria-labelledby="dt" hidden></section>
+<script src="feed.js"></script><script src="data.js"></script><script src="model.js"></script><script src="shop.js"></script><script src="core.js"></script><script src="app.js"></script></body></html>

@@ -1,0 +1,40 @@
+package cz.lovec.specialu;
+import android.Manifest;import android.app.Activity;import android.content.*;import android.content.pm.PackageManager;import android.location.*;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;
+import java.util.*;import java.util.concurrent.*;
+public class Main extends Activity{
+ final long born=System.currentTimeMillis();WebView w;final ExecutorService net=Executors.newSingleThreadExecutor();final Handler ui=new Handler(Looper.getMainLooper());LocationListener wait;
+ @Override public void onCreate(Bundle b){super.onCreate(b);if(b==null)open=getIntent().getStringExtra("pivo");w=new WebView(this);w.setBackgroundColor(getColor(R.color.bg));
+  WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setTextZoom(Math.round(100*getResources().getConfiguration().fontScale));
+  // Když systém ukončí vykreslování stránky, appka se znovu načte místo pádu
+  w.setWebViewClient(new WebViewClient(){@Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){ui.post(()->{if(System.currentTimeMillis()-born>10000)recreate();else finish();});return true;}@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException e){}return true;}});
+  w.addJavascriptInterface(new Bridge(),"Android");
+  if(Build.VERSION.SDK_INT>=30)w.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());((View)v.getParent()).setPadding(x.left,x.top,x.right,x.bottom);return WindowInsets.CONSUMED;});
+  android.widget.FrameLayout f=new android.widget.FrameLayout(this);f.setBackgroundColor(getColor(R.color.bg));f.addView(w);setContentView(f);w.loadUrl("file:///android_asset/index.html");}
+ @Override protected void onDestroy(){net.shutdownNow();stop();w.destroy();super.onDestroy();}
+ void js(String c){ui.post(()->{if(!isDestroyed())w.evaluateJavascript(c,null);});}
+ class Bridge{
+  @JavascriptInterface public void load(int id,String url){net.execute(()->js("window.got("+id+","+Net.q(Net.fetch(url))+")"));}
+  @JavascriptInterface public void locate(){ui.post(Main.this::locate);}
+  @JavascriptInterface public void notify(String t,String x,String id){Tip.show(Main.this,t,x,id);}
+  @JavascriptInterface public void push(boolean on){ui.post(()->push0(on));}
+  @JavascriptInterface public String opened(){String i=open;open=null;return i;}
+  @JavascriptInterface public void done(){}}
+ volatile String open;
+ void push0(boolean on){if(on&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2);return;}boolean k=on&&Tip.allowed(this);Watch.plan(this,k);js("window.pushed("+k+(on?"":",1")+")");}
+ @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String p=i.getStringExtra("pivo");if(p==null||p.isEmpty())return;open=p;w.evaluateJavascript("window.openItem?(openItem("+Net.q(p)+"),true):false",r->{if("true".equals(r))open=null;});}
+ @Override public void onBackPressed(){w.evaluateJavascript("window.back()",r->{if(!"true".equals(r))finish();});}
+ boolean may(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
+ void locate(){if(!may()){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);return;}
+  LocationManager m=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;List<String> on=m.getProviders(true);
+  try{for(String p:on){Location l=m.getLastKnownLocation(p);if(l!=null&&(best==null||l.getTime()>best.getTime()))best=l;}
+   if(best!=null&&System.currentTimeMillis()-best.getTime()<600000){send(best);return;}
+   stop();final Location old=best;wait=new LocationListener(){public void onLocationChanged(Location l){stop();send(l);}public void onProviderEnabled(String p){}public void onProviderDisabled(String p){}public void onStatusChanged(String p,int s,Bundle b){}};
+   final LocationListener me=wait;boolean any=false;for(String p:on)if(!p.equals("passive")){m.requestLocationUpdates(p,0,0,me);any=true;}
+   if(!any){stop();fail("Zapni v telefonu polohu, nebo vyber město.");return;}
+   ui.postDelayed(()->{if(wait==me){stop();if(old!=null&&System.currentTimeMillis()-old.getTime()<7200000)send(old);else fail("Polohu se nepodařilo zjistit. Vyber město.");}},20000);
+  }catch(SecurityException e){fail("Bez povolení polohy vyber město.");}}
+ void stop(){if(wait!=null){((LocationManager)getSystemService(LOCATION_SERVICE)).removeUpdates(wait);wait=null;}}
+ void send(Location l){js("window.gps(["+l.getLatitude()+","+l.getLongitude()+"])");}
+ void fail(String t){js("window.gps(null,"+Net.q(t)+")");}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){if(r==2){boolean k=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(k)push0(true);else js("window.pushed(false)");return;}if(may())locate();else fail("Bez povolení polohy vyber město.");}
+}

@@ -1,0 +1,9 @@
+.cache/
+__pycache__/
+*.jks
+*.apk
+*.idsig
+out/
+key.pass
+app/www/feed.js
+*.zip
