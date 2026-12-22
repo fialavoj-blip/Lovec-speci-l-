@@ -2,14 +2,17 @@ package cz.lovec.specialu;
 import android.Manifest;import android.app.Activity;import android.content.*;import android.content.pm.PackageManager;import android.location.*;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;
 import java.util.*;import java.util.concurrent.*;
 public class Main extends Activity{
- final long born=System.currentTimeMillis();WebView w;final ExecutorService net=Executors.newSingleThreadExecutor();final Handler ui=new Handler(Looper.getMainLooper());LocationListener wait;
+volatile boolean ready;final long born=System.currentTimeMillis();WebView w;final ExecutorService net=Executors.newSingleThreadExecutor();final Handler ui=new Handler(Looper.getMainLooper());LocationListener wait;
  @Override public void onCreate(Bundle b){super.onCreate(b);Net.dir=getCacheDir();open=asked(getIntent());if(b==null)shared=text(getIntent());w=new WebView(this);w.setBackgroundColor(getColor(R.color.bg));
   WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setTextZoom(Math.round(100*getResources().getConfiguration().fontScale));
   // Když systém ukončí vykreslování stránky, appka se znovu načte místo pádu
   w.setWebViewClient(new WebViewClient(){@Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){ui.post(()->{if(System.currentTimeMillis()-born>10000)recreate();else finish();});return true;}@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException e){}return true;}});
   w.addJavascriptInterface(new Bridge(),"Android");
   if(Build.VERSION.SDK_INT>=30)w.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());((View)v.getParent()).setPadding(x.left,x.top,x.right,x.bottom);return WindowInsets.CONSUMED;});
-  android.widget.FrameLayout f=new android.widget.FrameLayout(this);f.setBackgroundColor(getColor(R.color.bg));f.addView(w);setContentView(f);w.loadUrl("file:///android_asset/index.html");}
+  android.widget.FrameLayout f=new android.widget.FrameLayout(this);f.setBackgroundColor(getColor(R.color.bg));f.addView(w);setContentView(f);
+  // Úvodní obrazovka s ikonou zůstane, dokud není stránka vykreslená (nejvýš 2,5 s), takže neproblikne prázdno
+  f.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){@Override public boolean onPreDraw(){if(!ready&&System.currentTimeMillis()-born<2500)return false;f.getViewTreeObserver().removeOnPreDrawListener(this);return true;}});ui.postDelayed(f::invalidate,2600);
+  w.loadUrl("file:///android_asset/index.html");}
  @Override protected void onDestroy(){net.shutdownNow();stop();w.destroy();super.onDestroy();}
  void js(String c){ui.post(()->{if(!isDestroyed())w.evaluateJavascript(c,null);});}
  class Bridge{
@@ -22,6 +25,7 @@ public class Main extends Activity{
   @JavascriptInterface public void share(String t){ui.post(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t),"Poslat hlášení")));}
   @JavascriptInterface public void targets(String c){Here.targets(Main.this,c);}
   @JavascriptInterface public String shared(){String t=shared;shared=null;return t;}
+  @JavascriptInterface public void ready(){ui.post(()->{ready=true;w.invalidate();((View)w.getParent()).invalidate();});}
   @JavascriptInterface public String opened(){String i=open;open=null;return i;}
   @JavascriptInterface public void done(){}}
  volatile String open;

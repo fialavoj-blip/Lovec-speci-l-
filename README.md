@@ -6,7 +6,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 
 1. **Sběrač** (`sbirac/`) denně projde zdroje a uloží vytěžené údaje do `data/`. Spouští ho GitHub Actions (`.github/workflows/sber.yml`).
 2. **Model** (`sbirac/model.py`) spojí důkazy a dopočítá místa, kde sortiment neznáme.
-3. **Appka** (`app/`) si stáhne `data/app.json`. Poslední verzi má přibalenou i pro chvíle bez připojení.
+3. **Appka** (`app/`) si při otevření stáhne `data/app.json`, nejvýš jednou za 6 hodin. Bez připojení použije naposledy stažená data, při úplně prvním spuštění přibalená. Stará data sama snižují šance a od tří dnů na ně appka upozorní.
 
 | Zdroj | Co říká | Skript |
 |---|---|---|
@@ -53,7 +53,7 @@ Společný strop (`Moves.allow`): nejvýš 3 denně, běžné tipy nejvýš 2 s 
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how hlaseni misto doba prani; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Pravidla sběru
 

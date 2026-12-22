@@ -83,9 +83,11 @@ const modes=()=>`<div class="seg mode" role="group" aria-label="Co hledáš">${[
 const updated=()=>{const d=Math.round((Date.now()/1000-feed.cas)/86400);return d<1?"dnes":d<2?"včera":`před ${d} dny`};
 const more=(l)=>l.length>shown?`<button class="more" data-more="1">Ukázat další (${l.length-shown})</button>`:"";
 const about=()=>`<button class="peek" data-how="1"><span><b>Jak to vím?</b>Podívej se, odkud beru data, kam pivo doteče a jak jsem dopadl proti skutečnému regálu.</span>${[["lager",.4],["ipa",.65],["strong",.9]].map(([k,p])=>glass(p,k)).join("")}</button>`;
+// Stará data přiznáme rovnou nad seznamem; šance konkrétních piv mezitím klesá sama (aging v core.js)
+const stale=()=>{const d=Math.floor((Date.now()/1000-feed.cas)/86400);return d>=3?`<p class="note" style="margin-top:12px"><b>Data jsou ${d} ${d<5?"dny":"dní"} stará.</b> ${APP?"Připoj se k internetu a otevři appku znovu, novější si stáhnu.":"Novější má appka v Androidu."}</p>`:""};
 function vBeers(){const raw=visible().filter(o=>o.own?!sty:styleOk(o.n,sty)),SRT=l=>order?l.sort(ORD[order][1]):varied(l,o=>o.rank*worth(o,feed)*(openState(o.best,Date.now())?.open===false?.6:1)),all=SRT(raw),t=!order&&!sty&&all[0]?.best.p>=.5?all[0]:null,l=t?all.slice(1):all,s=APP&&st.mode!==2&&shopNear(),left=last.near.filter(p=>!det[p.id]).length;
  const br=all.length<10&&!sty?last.brews.filter(o=>!isBig(o.n)).slice(0,8):[];
- return modes()+(t?`<button class="tip ${dk(kindOf(t))}" style="${bg(kindOf(t))}" data-open="${esc(t.id)}"><div><b>Nejlepší trefa</b><h2>${esc(t.n)}</h2><b class="n">Šance ${ten(t.best.p)}</b>${esc(t.best.name)}, ${far(t.best.d)}<br>${op(t.best)?op(t.best)[0].toUpperCase()+op(t.best).slice(1):seen(t.best)[0].toUpperCase()+seen(t.best).slice(1)}</div>${glass(t.best.p,liquid(kindOf(t)))}</button>`:"")
+ return modes()+stale()+(t?`<button class="tip ${dk(kindOf(t))}" style="${bg(kindOf(t))}" data-open="${esc(t.id)}"><div><b>Nejlepší trefa</b><h2>${esc(t.n)}</h2><b class="n">Šance ${ten(t.best.p)}</b>${esc(t.best.name)}, ${far(t.best.d)}<br>${op(t.best)?op(t.best)[0].toUpperCase()+op(t.best).slice(1):seen(t.best)[0].toUpperCase()+seen(t.best).slice(1)}</div>${glass(t.best.p,liquid(kindOf(t)))}</button>`:"")
  +`<div class="chips" role="group" aria-label="Druh piva">${STYLES.map((x,i)=>`<button data-sty="${i}" aria-pressed="${i===sty}">${x[0]}</button>`).join("")}</div><div class="ord"><label for="ord">Řadit podle</label><select id="ord">${ORD.map((x,i)=>`<option value="${i}" ${i===order?"selected":""}>${x[0]}</option>`).join("")}</select></div>`
  +(l.slice(0,shown).map(row).join("")||(t||busy?"":`<div class="empty"><h2>Konkrétní pivo tu neznám</h2><p>Zkus větší vzdálenost nebo jiný druh. Pivovary, na které tu máš šanci, jsou níž a v záložce Pivovary.</p></div>`))+more(l)
  +(br.length?`<h2 class="h">Pivovary, na které tu máš šanci</h2><p class="s">Konkrétní pivo neznám, ale něco od nich čekám.</p>${br.map(row).join("")}`:"")
@@ -139,7 +141,7 @@ function draw(){if(WATCH)return;const on=!!st.pos;$("intro").hidden=on;$("top").
 // Detail a tlačítko Zpět v Androidu. window.back vrací true, když bylo co zavřít.
 // Tip z cesty nese i místo ("b…@50.1,14.4"), ať se detail otevře tam, kde vznikl
 const openItem=x=>{const[,id,la,lo]=x.match(/^(.*?)(?:@([\d.-]+),([\d.-]+))?$/s);if(la){st.pos=[+la,+lo];st.gps=true;st.name="";st.km=Math.max(5,st.km);save()}cur=id;$("detail").hidden=true;draw();$("detail").querySelector(".bk")?.focus({preventScroll:true})};window.openItem=openItem;
-window.back=()=>{if(!$("how").hidden){closeHow();return true}if(cur){const id=cur;cur=null;draw();document.querySelector(`[data-open="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return true}if(query){query="";$("q").value="";hits=[];draw();return true}if(tab){tab=0;draw();return true}return false};
+window.back=()=>{if(aiming){$("aimX").click();return true}if(!$("how").hidden){closeHow();return true}if(cur){const id=cur;cur=null;draw();document.querySelector(`[data-open="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return true}if(query){query="";$("q").value="";hits=[];draw();return true}if(tab){tab=0;draw();return true}return false};
 
 // Běh na pozadí: appka otevře stránku s #watch, ta najde tip, předá ho systému a skončí
 const WATCH=/^#(watch|here)$/.test(location.hash);
@@ -172,8 +174,12 @@ let qT;$("q").oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{const v=e.target.v
 $("detail").addEventListener("toggle",e=>{const g=e.target.dataset.g;if(g)e.target.open?openG.add(g):openG.delete(g)},true);
 const panel=o=>{$("panel").hidden=!o;$("where").setAttribute("aria-expanded",o)};
 // quiet = tiché obnovení při otevření appky: bez hlášek a jen když se člověk opravdu přesunul
-window.gps=(p,e,quiet)=>{$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
-$("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("Zjišťuji polohu…");Android.locate()};
+window.gps=(p,e,quiet)=>{if(!quiet){if(!aiming)return;aim(false)}$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
+$("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("");aim(true);Android.locate()};
+// Zaměřovač při čekání na polohu; ruční výběr čekání ukončí a pozdní odpověď už nic nepřepíše
+let aiming=false;const aim=on=>{aiming=on;$("aim").hidden=!on;if(on)$("aimX").focus({preventScroll:true})};
+$("aimB").innerHTML=["ipa","sour","lager","dark","strong","other","lager","ipa","sour"].map((k,i)=>glass([.8,.6,.9,.7,.95,.5,.65,.85,.75][i],k==="dark"?"#7a4029":k)).join("");
+$("aimX").onclick=()=>{aim(false);$("loc").disabled=$("loc2").disabled=false;const f=$("intro").hidden?"city2":"city";if(f==="city2")panel(true);$(f).focus()};
 $("hw").onclick=()=>openHow();$("where").onclick=()=>{panel($("panel").hidden);if(!$("panel").hidden)$("city2").focus()};$("km").onclick=e=>{const k=e.target.dataset.k;if(k){st.km=+k;save();panel(false);start()}};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){query="";$("q").value="";hits=[];tab=+b.dataset.tab;shown=30;draw();scrollTo(0,0)}};
 // Volá Android při návratu do appky. Kdo si vybral město ručně, tomu ho poloha nepřepíše.
@@ -197,9 +203,11 @@ function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.datase
  else if(D.ver)askDiary();
  else if(D.rep){const ok=D.rep==="1",day=new Date().toDateString(),i=st.rep.findIndex(r=>r.s===D.s&&r.b===D.b&&new Date(r.t).toDateString()===day),old=i>=0?st.rep.splice(i,1)[0]:null;if(!old||old.ok!==ok)st.rep.push({s:D.s,b:D.b,ok,w:D.w,p:old?.p??+D.p,t:Date.now()});save();draw()}}
 $("view").onclick=$("detail").onclick=tap;$("view").onchange=e=>{if(e.target.id==="ord"){order=+e.target.value;draw()}};
-addEventListener("keydown",e=>{if(e.key==="Escape"&&(cur||query||!$("how").hidden))back()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&(aiming||cur||query||!$("how").hidden))back()});
 $("shelf").innerHTML=[[.55,"lager"],[.75,"sour"],[.9,"ipa"],[.7,"dark"],[.5,"strong"]].map(([p,k])=>glass(p,k)).join("");
 if(!APP){$("loc").hidden=$("loc2").hidden=true;}
 if(WATCH)location.hash==="#here"?here():watch();else{const id=APP&&Android.opened?.();if(id)openItem(id);
  // Pivo z upozornění může být až v čerstvých datech, proto se detail otevře znovu po jejich načtení
  if(st.pos)start().then(()=>{if(id&&!cur)openItem(id)});else draw();if(APP&&st.gps&&!id)Android.refresh();const sh=APP&&Android.shared?.();if(sh&&st.pos)sharedText(sh)}
+// Ne přes requestAnimationFrame: dokud Android drží úvodní obrazovku, stránka se nekreslí a nezavolalo by se
+if(APP&&!WATCH)setTimeout(()=>Android.ready?.(),60);

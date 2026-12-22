@@ -44,3 +44,7 @@ a.t{color:var(--ink);font-weight:700;display:inline-flex;align-items:center;min-
 .places{display:grid}.places button{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-weight:700;padding:0 4px}.places p{margin-top:10px}
 #where{line-height:1.1;padding:8px 0}
 .wl{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.wl button{border:0;background:none;text-decoration:underline;color:var(--soft);flex:none}
+#aim{position:fixed;inset:0;z-index:6;background:#21130d;color:#fffdf6;display:grid;align-content:center;justify-items:center;gap:26px;padding:24px;text-align:center;--glass:#fffdf6}#aim p{display:grid;gap:6px}#aim b{font-weight:800;font-stretch:80%;font-size:30px}#aim span{color:#cdb9aa}#aim button{border:2px solid #6b574d;background:none;border-radius:12px;padding:0 20px;font-weight:700;color:inherit}
+.field{position:relative;width:min(300px,80vw);aspect-ratio:1}.beers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);place-items:center}.beers svg{width:46%;opacity:.55}.sight{position:absolute;width:40%;left:-3.3%;top:-3.3%;animation:hunt 5.5s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes hunt{0%,10%{transform:translate(0,0)}20%,30%{transform:translate(166%,83%)}42%,52%{transform:translate(0,166%)}64%,74%{transform:translate(83%,0)}86%,94%{transform:translate(83%,83%) scale(1.08)}100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.sight{animation:none;transform:translate(83%,83%)}}
