@@ -10,5 +10,7 @@ final class Moves{
  static String remember(String areas,double[] p,long until,long t){StringBuilder o=new StringBuilder(p[0]+","+p[1]+","+until);int n=1;for(String s:areas.split(";")){String[] a=s.split(",");if(a.length==3&&Long.parseLong(a[2])>t&&n++<60)o.append(';').append(s);}return o.toString();}
  /** Je do dosahu některé hledané místo? cile: "lat,lon;lat,lon" */
  static boolean near(String cile,double[] p,double kmMax){for(String s:cile.split(";")){int i=s.indexOf(',');if(i>0&&km(Double.parseDouble(s.substring(0,i)),Double.parseDouble(s.substring(i+1)),p[0],p[1])<=kmMax)return true;}return false;}
+ /** Společný strop všech upozornění: nejvýš 3 denně. Běžné tipy smějí vyčerpat jen 2 a mají rozestup 2 hodiny, takže na hledané pivo vždy zbude místo (rozestup 30 minut). */
+ static boolean allow(int today,long last,long t,boolean wish){return today<(wish?3:2)&&t-last>=(wish?30*60000L:2*H);}
  static boolean hour(int h){return h>=10&&h<21;}
 }

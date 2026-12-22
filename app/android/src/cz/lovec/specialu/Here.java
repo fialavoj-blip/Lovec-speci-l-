@@ -24,15 +24,15 @@ public class Here extends Watch{
   double[] prev=o.length==3?new double[]{Double.parseDouble(o[0]),Double.parseDouble(o[1])}:null;long pt=prev==null?0:Long.parseLong(o[2]);
   s.edit().putString("kde",now[0]+","+now[1]+","+t).commit();
   // Tip z okolí až po zastavení; hledané pivo připomeneme i cestou kolem
-  full=!plno()&&Moves.settled(prev,pt,now,t)&&!Moves.quiet(s.getString("mista",""),now,t);
-  boolean cil=Moves.near(s.getString("cile",""),now,1.5)&&!Moves.quiet(s.getString("cileTicho",""),now,t);
+  full=!plno()&&allow(false)&&Moves.settled(prev,pt,now,t)&&!Moves.quiet(s.getString("mista",""),now,t);
+  boolean cil=allow(true)&&Moves.near(s.getString("cile",""),now,1.5)&&!Moves.quiet(s.getString("cileTicho",""),now,t);
   if(!full&&!cil){end();return;}at=now;if(full)area(24);if(cil)wishQuiet(2);if(!open("#here"))end();}
  void wishQuiet(int hours){long t=System.currentTimeMillis();mem().edit().putString("cileTicho",Moves.remember(mem().getString("cileTicho",""),at,t+hours*Moves.H,t)).commit();}
- @Override void wish(String t,String x,String id){wishQuiet(20);remember(id.replaceAll("@.*",""));Tip.show(this,3,t,x,id);}
+ @Override void wish(String t,String x,String id){if(!allow(true))return;count();wishQuiet(20);remember(id.replaceAll("@.*",""));Tip.show(this,3,t,x,id);}
  /** Na tomhle místě teď mlčíme: den, když nic nemáme, týden po odeslaném tipu */
  void area(int hours){long t=System.currentTimeMillis();mem().edit().putString("mista",Moves.remember(mem().getString("mista",""),at,t+hours*Moves.H,t)).commit();}
  @Override void end(){off();super.end();}
  @Override String place(){return at==null?"null":"["+at[0]+","+at[1]+","+full+"]";}
- @Override void tell(String t,String x,String id){int n=today().equals(mem().getString("den",""))?mem().getInt("kolik",0):0;mem().edit().putString("den",today()).putInt("kolik",n+1).commit();area(7*24);
+ @Override void tell(String t,String x,String id){if(!allow(false))return;count();int n=today().equals(mem().getString("den",""))?mem().getInt("kolik",0):0;mem().edit().putString("den",today()).putInt("kolik",n+1).commit();area(7*24);
   remember(id.replaceAll("@.*",""));Tip.show(this,2,t,x,id);}
 }

@@ -41,6 +41,8 @@ Měli a Neměli zůstávají v telefonu a upravují šanci na místě a slaběji
 
 ## Upozornění
 
+Společný strop (`Moves.allow`): nejvýš 3 denně, běžné tipy nejvýš 2 s rozestupem 2 hodin, zbytek patří hledaným pivům.
+
 - **Denní tip** (`Watch.java`): nejvýš jeden denně odpoledne, pro místo posledního použití appky.
 - **Připomeň mi, až budu poblíž**: pivo nebo pivovar z detailu, z hledání, nebo sdílením textu z jiné appky (Untappd). Appka předá Androidu místa, kde ho nejspíš mají; do 1,5 km se ozve i za jízdy, totéž nejdřív za tři dny.
 - **Všimni si, kde jsem** (`Here.java`): dobrovolné, vyžaduje polohu „Povolit vždy“. Zhruba po čtvrthodině zjistí přibližnou polohu bez GPS. Tip pošle, až když se člověk zastaví, do 3 km, mezi 10. a 21. hodinou, nejvýš dvakrát denně a na stejném místě nejvýš jednou týdně. Poloha zůstává v telefonu.
