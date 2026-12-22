@@ -34,7 +34,7 @@ const fits=(t,mode)=>!mode||(mode===1?HOME:OUT).has(t);
 // Data ze sběrače stárnou: po dvou dnech jistota konkrétních piv klesá na polovinu každých 10 dní, u pivovarů každých 60
 const aging=(days,h)=>.5**(Math.max(0,days-2)/h);
 // feed: data/app.json; pubs+det: volitelně ověřené hospody z Pivního deníčku; bottles: živě ověřený Beershop
-function build({pos,radius,feed,pubs=[],det={},bottles=[],rep=[],now,mode=0}){
+function build({pos,radius,feed,pubs=[],det={},bottles=[],rep=[],now,mode=0,only=null,near:nr=radius}){
  const ids=rep.length?new Map(feed.mista.filter(m=>m.t==="retez").map(m=>[m.i,chainOf(m)])):new Map(),L=(p,m,n)=>rep.length?chainLearn(p,m,n,rep,ids,now):p;
  const B=new Map(),W=new Map(),old=Math.max(0,(now/1000-feed.cas)/86400);
  const beer=(n,brew,pl)=>{const k=ascii(n);const o=B.get(k)||B.set(k,{id:"b"+k,n,brew,pl:[]}).get(k);if(!o.pl.some(x=>x.s===pl.s))o.pl.push(pl)};
@@ -42,15 +42,15 @@ function build({pos,radius,feed,pubs=[],det={},bottles=[],rep=[],now,mode=0}){
  const fresh=(s,n)=>rep.some(r=>r.s===s&&r.b===n&&now-r.t<DAY);
  for(const m of feed.mista){if(!fits(m.t,mode)||Math.abs(m.p[0]-pos[0])*111>radius)continue;const d=km(pos,m.p);if(d>radius)continue;
   const base={s:m.i,name:m.n,addr:m.a,url:m.w,pos:m.p,d,t:m.t,age:old};const ex={};
-  for(const[n,i,c,p,ks]of m.x){const bn=feed.piv[i][1],q=withReports(L(p/100*aging(old,10),m,n),m.i,n,rep,now);(ex[i]??=[]).push(n);if(q>=.12||fresh(m.i,n))beer(n,bn,{...base,p:q,price:c||"",src:ks?[10]:m.t==="hospoda"?[12]:m.t==="retez"?(p>60?[4]:[11]):p>80?[1]:[2],ks,rb:n})}
-  for(const[i,p,src]of m.b){const bn=feed.piv[i][1],q=withReports(L((mode===1&&m.h?m.h:p)/100*aging(old,60),m,bn),m.i,bn,rep,now);if(q>=.1||fresh(m.i,bn))brew(bn,{...base,p:q,src,what:(ex[i]||[]).slice(0,6),rb:bn})}}
+  for(const[n,i,c,p,ks,vol]of m.x){const bn=feed.piv[i][1];if(only&&!only(n+" "+bn))continue;const q=withReports(L(p/100*aging(old,10),m,n),m.i,n,rep,now);(ex[i]??=[]).push(n);if(q>=.12||fresh(m.i,n))beer(n,bn,{...base,p:q,price:c||"",src:ks?[10]:m.t==="hospoda"?[12]:m.t==="retez"?(p>60?[4]:[11]):p>80?[1]:[2],ks,vol,rb:n})}
+  for(const[i,p,src]of m.b){const bn=feed.piv[i][1];if(only&&!only(bn))continue;const q=withReports(L((mode===1&&m.h?m.h:p)/100*aging(old,60),m,bn),m.i,bn,rep,now);if(q>=.1||fresh(m.i,bn))brew(bn,{...base,p:q,src,what:(ex[i]||[]).slice(0,6),rb:bn})}}
  const near=pubs.map(p=>({...p,d:km(pos,p.pos)})).filter(p=>p.d<=radius).sort((a,b)=>a.d-b.d);
  if(mode!==1)for(const p of near){const t=det[p.id];if(!t)continue;const older=(now-t.t)/DAY,sum=t.beers.reduce((a,b)=>a+chance(b.age+older,b.cnt),0),cut=Math.min(1,TAPS/sum);
   // Hospoda má omezený počet píp: když součet šancí přeleze 8, úměrně je srazíme
   for(const b of t.beers){const age=b.age+older,s="P"+p.id,q=withReports(chance(age,b.cnt)*cut,s,b.n,rep,now),bn=brewOf(b.n),pl={s,name:t.name,addr:t.addr,url:t.url,pos:p.pos,d:p.d,t:"hospoda",p:q,age,cnt:b.cnt,price:b.price,src:[],rb:b.n};
    if(q>=.12||fresh(s,b.n))beer(b.n,bn,pl);if(q>=.12)brew(bn,{...pl,what:[b.n],rb:bn})}}
  if(mode!==2)for(const b of bottles){const d=km(pos,b.pos);if(d<=radius)beer(b.n,brewOf(b.n),{s:b.s,name:b.shop,addr:b.addr,url:b.url,pos:b.pos,d,t:"pivoteka",p:.95,price:b.price,stock:b.k,src:[1],age:0,rb:b.n})}
- const fin=o=>{o.pl.sort((a,b)=>rank(b,radius)-rank(a,radius));o.best=o.pl[0];o.rank=rank(o.best,radius);return o},by=(a,b)=>b.rank-a.rank;
+ const fin=o=>{o.pl.sort((a,b)=>rank(b,nr)-rank(a,nr));o.best=o.pl[0];o.rank=rank(o.best,nr);return o},by=(a,b)=>b.rank-a.rank;
  return{beers:[...B.values()].map(fin).sort(by),brews:[...W.values()].map(fin).sort(by),near}}
 // Pořadí: šance krát blízkost. Dvacet kilometrů za jistým pivem je horší než kilometr za pravděpodobným.
 const rank=(x,r)=>(x.p??.1)*Math.exp(-x.d/(r*.8));
@@ -66,5 +66,8 @@ const score=(p,r)=>((p.w||0)+.3)*Math.exp(-p.d/(r*.6));
 const KINDS={sour:["Kyselé a ovocné","#e2557c",1.25],dark:["Tmavé","#3a1d14",1.2],strong:["Silné","#a63f17",1.25],ipa:["IPA a APA","#ee8a1c",1.15],lager:["Ležák","#f3b51f",.8],other:["Speciál","#d9861f",1]};
 function kind(n){const t=ascii(n).replace(/\s*°/g,"°"),deg=+(t.match(/(\d+(?:[.,]\d+)?)°/)||[0,"0"])[1].replace(",",".");
  if(STYLES[4][1].test(t))return"sour";if(STYLES[3][1].test(t))return"dark";if(deg>=18||/imperial|bock|barrel|barley/.test(t))return"strong";if(STYLES[1][1].test(t))return"ipa";if(deg>=14)return"strong";if(deg>=8&&deg<=13||/lezak|pils/.test(t))return"lager";return"other"}
+// Pivní deník učí vkus: druh piva hodně, pivovar trochu. Hodnocení 2 skvělé, 1 dobré, 0 nic moc; bez záznamů je násobek 1.
+function taste(log=[]){const S={2:1,1:.3,0:-1},k={},b={};for(const e of log){(k[kind(e.n)]??=[]).push(S[e.like]);(b[key(e.brew)]??=[]).push(S[e.like])}
+ const m=(l,x)=>1+(l?x*l.reduce((a,v)=>a+v,0)/(l.length+2):0),had=new Map(log.map(e=>[ascii(e.n),e]));return o=>m(k[kind(o.n)],.8)*m(b[key(o.brew)],.4)*(had.has(ascii(o.n))?.5:1)}
 // Co stojí za upozornění: šance aspoň 65 %, záznam nejvýš 14 dní starý, vybraný druh nebo hlídaný pivovar, a neposlané v posledních 21 dnech
-function pickTip(beers,{kinds=[],watch=[],sent={},now}){return beers.filter(o=>!isBig(o.brew)&&o.best.p>=.65&&(o.best.stock||o.best.age<=14)&&(watch.includes(key(o.brew))||kinds.includes(kind(o.n)))&&!(now-(sent[o.id]||0)<21*DAY)).map(o=>({o,v:o.rank*KINDS[kind(o.n)][2]*(watch.includes(key(o.brew))?2:1)})).sort((a,b)=>b.v-a.v)[0]?.o||null}
+function pickTip(beers,{kinds=[],watch=[],sent={},log=[],now}){const T=taste(log),had=new Set(log.map(e=>ascii(e.n)));return beers.filter(o=>!had.has(ascii(o.n))&&!isBig(o.brew)&&o.best.p>=.65&&(o.best.stock||o.best.age<=14)&&(watch.includes(key(o.brew))||kinds.includes(kind(o.n)))&&!(now-(sent[o.id]||0)<21*DAY)).map(o=>({o,v:o.rank*KINDS[kind(o.n)][2]*T(o)*(watch.includes(key(o.brew))?2:1)})).sort((a,b)=>b.v-a.v)[0]?.o||null}

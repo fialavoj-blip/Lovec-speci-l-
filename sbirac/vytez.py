@@ -8,6 +8,17 @@ BLOK = re.compile(r"(?i)</?(div|li|p|br|h\d|a|td|tr|span|article|section|option|
 STUPEN = r"(?:\d{1,2}(?:[.,]\d)?\s*(?:°|˚|º|%|stup))"
 SKLAD = re.compile(r"(?i)\b(skladem|na sklad[eě]|do košíku|koupit|přidat do)\b")
 NENI = re.compile(r"(?i)\b(vyprodáno|není skladem|nedostupn|není k dispozici|momentálně není)")
+OBJEM = re.compile(r"(?<![\d.,])(0[.,]\d{1,2}|1(?:[.,][05]\d?)?)\s*(?:l|L|litr)\b|(?<!\d)(330|440|500|750)\s*ml\b")
+
+
+def objem(*texty):
+    """Objem v litrech z názvu nebo okolí, 0 když není jasný"""
+    for t in texty:
+        m = OBJEM.search(t)
+        if m: return round(int(m[2]) / 1000, 2) if m[2] else float(m[1].replace(",", "."))
+    return 0
+
+
 CENA = re.compile(r"(\d{2,4})(?:[.,]\d{2}|,-)?\s*(?:Kč|CZK)")
 
 
@@ -77,7 +88,7 @@ def obchod(web, stranky, V):
             cena = CENA.search(okoli)
             sk = 0 if NENI.search(okoli) else 1 if SKLAD.search(okoli) else None
             s = piva.get(bez(n))
-            if not s or (s[3] is None and sk is not None): piva[bez(n)] = [n, k, int(cena[1]) if cena else 0, sk]
+            if not s or (s[3] is None and sk is not None): piva[bez(n)] = [n, k, int(cena[1]) if cena else 0, sk, objem(r, " | ".join(R[i + 1:i + 4]))]
     return c, list(piva.values())
 
 

@@ -1,7 +1,7 @@
 """Letákové akce na pivo podle řetězců (kupi.cz): ukládá jen kdo, co, za kolik a do kdy."""
 import datetime, re, time
 from spolecne import nacti, stahni, uloz
-from vytez import radky, seznam, vzory
+from vytez import objem, radky, seznam, vzory
 
 RET = r"^(Kaufland|Globus|Lidl|Albert(?: Hypermarket| Supermarket)?|Tesco|BILLA|Penny(?: Market)?|Makro|COOP|Hruška|Norma)$"
 MES = None
@@ -27,7 +27,7 @@ def hlavni():
                 do = datetime.date(rok, int(d[2]), int(d[1])).isoformat()
             ret = {"BILLA": "Billa"}.get(m[1], m[1].split()[0])
             z = (ret, k, kdo)
-            if z not in o: o[z] = [ret, k, kdo, float(c[1].replace(",", ".")) if c else 0, do]; nove += 1
+            if z not in o: o[z] = [ret, k, kdo, float(c[1].replace(",", ".")) if c else 0, do, objem(t)]; nove += 1
         if not nove: break
     if o: uloz("letaky.json", {"cas": int(time.time()), "akce": sorted(o.values(), key=str)})
     print(len(o), "akcí;", list(o.values())[:12])

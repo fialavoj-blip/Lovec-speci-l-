@@ -19,6 +19,7 @@ public class Main extends Activity{
   @JavascriptInterface public void notify(String t,String x,String id){Tip.show(Main.this,1,t,x,id);}
   @JavascriptInterface public void push(boolean on){ui.post(()->push0(on));}
   @JavascriptInterface public void here(boolean on){ui.post(()->here0(on));}
+  @JavascriptInterface public void share(String t){ui.post(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t),"Poslat hlášení")));}
   @JavascriptInterface public String opened(){String i=open;open=null;return i;}
   @JavascriptInterface public void done(){}}
  volatile String open;

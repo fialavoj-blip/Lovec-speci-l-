@@ -34,6 +34,10 @@ Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appk
 
 Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál známe jen u dvou prodejen jedné sítě. Pro supermarkety a hospody zatím měřítko chybí.
 
+## Deník a hlášení
+
+Měli, Neměli a hodnocení piv zůstávají v telefonu. Hodnocení upravuje pořadí a tipy (`taste` v `core.js`), Měli a Neměli šanci na místě a slaběji v celém řetězci. Tlačítko „Poslat hlášení“ předá textový výpis systémovému sdílení. Řádek `MĚLI | pivo | místo | id | tip 50 %` stačí k porovnání předpovědi se skutečností.
+
 ## Upozornění
 
 - **Denní tip** (`Watch.java`): nejvýš jeden denně odpoledne, pro místo posledního použití appky.
@@ -45,7 +49,7 @@ Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál z
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how denik; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Pravidla sběru
 
