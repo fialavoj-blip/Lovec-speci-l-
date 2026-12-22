@@ -11,11 +11,11 @@ from jadro_modelu import *
 from overeni import DOBRY, data, naslepo, shrnuti
 from osm import km
 from spolecne import bez, klic, nacti, uloz
-from vytez import seznam
+from vytez import STEJNE, seznam
 
 # Síla důkazů. "mereno": spočítáno z regálu Beershopu a z obchodů, které značí i vyprodané (viz zmer()); ostatní je předpoklad.
-SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "odberatel": .5, "retez": .3, "letak": .7, "mapa": .6, "doma": .85}
-KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10}
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "odberatel": .5, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "sortiment": .5, "z_regionu": .5, "cep": .55, "lokalni": .5}
+KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10, "sortiment": 11, "cep": 12, "lokalni": 13}
 VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 
 
@@ -26,9 +26,10 @@ def nazev(n, p):
     """'Pivo Pivovar Chříč Pazdrát 11° světlý ležák' -> 'Chříč Pazdrát 11° světlý ležák'; None u soudků, sad a sklenic"""
     if ODPAD.search(n): return None
     j = p["j"]
+    if p["k"] == "regent": n = "Bohemia Regent " + re.sub(r"(?i)\b(bohemia|regent)\b", "", n).strip()
     n = re.sub(r"^[·•*\-–\s]*(např\.\s*)?", "", n)
     n = re.sub(r"(?i)^(pivo|pivovar|minipivovar)\s+(?=\S+\s)", "", re.sub(r"(?i)^pivo\s+(?=\S+\s)", "", n))
-    if not re.match(re.escape(bez(j)).replace(r"\ ", "[ -]"), bez(n)):
+    if not re.match(r"(\w+ )?" + re.escape(bez(j)).replace(r"\ ", "[ -]"), bez(n)) or re.match(r"(svetl|tmav|lezak|vycepni|nefiltr|premi|india|vanocn)", bez(n)):
         n = j + " " + re.sub(rf"(?i)\s*[-–]?\s*(pivovar\w*\s+)?{re.escape(j)}\w*", "", n).strip()
     n = re.sub(r"\s*[|/]?\s*\b(alk\.?\s*)?\d+(?:[.,]\d+)?\s*%.*$", "", n)
     n = re.sub(r"\s*[|›»]\s*", " ", n)
@@ -127,7 +128,12 @@ def hlavni():
     letak = collections.defaultdict(dict); dnes = datetime.date.today().isoformat()
     for r, k, n, c, do in (nacti("letaky.json") or {"akce": []})["akce"]:
         if k in I and (do is None or do >= dnes): letak[r].setdefault(k, []).append([n, c])
-    kauf = nacti("kaufland.json"); kk = {klic(n): klic(n) for n in kauf["poloha"]}
+    sort_ = [x for x in (nacti("retezce.json") or {"piva": []})["piva"] if x[1] in I]
+    lokal = (nacti("retezce.json") or {}).get("mistni", [])
+    kk = lambda n: STEJNE.get(klic(n), klic(n))
+    kauf = nacti("kaufland.json")
+    ztrata = [n for l in kauf["seznam"].values() for n in l if kk(n) not in I]
+    if ztrata: print("POZOR: pivovary Kauflandu bez záznamu:", sorted(set(ztrata)))
     out = []
     for m in mista:
         E, piva, d = e[m["id"]], [], vzd(m["pos"])
@@ -159,6 +165,18 @@ def hlavni():
         else:
             for k, l in letak[m["ret"]].items():
                 E[k]["letak"] = SILA["letak"]; piva += [[n, k, c, SILA["letak"]] for n, c in l]
+            for r, k, n, c, reg in sort_:
+                if r != m["ret"] or k not in I: continue
+                dd = d[I[k]]
+                # Kategorie "Pivo z regionu" platí hlavně pro prodejny blízko pivovaru
+                q = SILA["z_regionu"] * (1 if dd < 60 else .6 if dd < 120 else .25) if reg else SILA["sortiment"]
+                E[k]["sortiment"] = max(q, E[k].get("sortiment", 0))
+                if not any(bez(x[0])[:14] == bez(n)[:14] and x[1] == k for x in piva): piva.append([n, k, c, q])
+            for r, k in lokal:
+                if r == m["ret"] and k in I:
+                    dd = d[I[k]]
+                    # Místní výběr podle prodejny: blízko pivovaru spíš ano, daleko málokdy; bez polohy bereme střed
+                    E[k]["lokalni"] = SILA["lokalni"] * (.45 if np.isnan(dd) else 1 if dd < 40 else .65 if dd < 80 else .3 if dd < 150 else .15)
             for k, x in D["dodavky"].items():
                 if k in I and m["ret"] in x["ret"]:
                     dd = d[I[k]]
@@ -166,7 +184,7 @@ def hlavni():
             if m["ret"] == "Kaufland":
                 pr_ = min(kauf["prodejny"], key=lambda s: km(s[1], m["pos"]))
                 if km(pr_[1], m["pos"]) < 6:
-                    reg = [klic(n) for n in kauf["seznam"][pr_[3]] if klic(n) in I]
+                    reg = [kk(n) for n in kauf["seznam"][pr_[3]] if kk(n) in I]
                     celost = [k for k in ("zichovec", "nachmelena-opice" if pr_[3] in "JOWMBR" else "muflon") if k in I]
                     for k in celost: E[k]["kaufland"] = .7
                     zbyva = max(.5, pr_[2] - 2)
@@ -180,14 +198,27 @@ def hlavni():
             if 1 - q >= .1: b.append([I[k], round((1 - q) * 100), sorted(KOD[x] for x in z)])
         if b or piva:
             b.sort(key=lambda x: -x[1])
-            out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": m["adr"], "w": m["web"], "b": b[:45], "x": [[z, I[k], c if 15 <= c <= 400 else 0, round(q * 100)] + ks for n, k, c, q, *ks in piva for z in [nazev(n, piv[k])] if z][:200]})
+            out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": m["adr"], "w": m["web"], "b": b[:45], "x": [[z, I[k], round(c) if 9 <= c <= 400 else 0, round(q * 100)] + ks for n, k, c, q, *ks in piva for z in [nazev(n, piv[k])] if z][:200]})
     for k, v in piv.items():
         if v.get("web") is not None and v["pos"] and not (v.get("znacka") and not v["web"]):
             out.append({"i": "p-" + k, "n": v["n"], "t": "pivovar", "p": v["pos"], "a": "", "w": v["web"], "b": [[I[k], round(SILA["doma"] * 100), [KOD["doma"]]]], "x": [], "h": 75 if D["dodavky"].get(k, {}).get("sebou") else 30})
+    hosp = {}
+    for h in nacti("hospody_web.json", []):
+        z = D.get("hospody", {}).get(h["web"])
+        if not z: continue
+        b = [[I[k], round(SILA["cep"] * 100), [KOD["cep"]]] for k in z[0] if k in I]
+        x = [[y, I[k], c if 15 <= c <= 200 else 0, round((SILA["cep"]) * 100)] for n, k, c, sk in z[1] if k in I for y in [nazev(n, piv[k])] if y]
+        if b: hosp[h["id"]] = {"i": h["id"], "n": h["n"], "t": "hospoda", "p": h["pos"], "a": h["adr"], "w": h["web"], "b": b, "x": x[:25]}
     for h in nacti("hospody.json", []):
         st = max(0, datetime.date.today().year + datetime.date.today().month / 12 - (int(h["rok"][:4]) + int(h["rok"][5:7]) / 12)) if h.get("rok") else 3
-        b = [[I[k], round(SILA["mapa"] * .5 ** (st / 4) * 100), [KOD["mapa"]]] for k in h["b"] if k in I]
-        if b: out.append({"i": h["id"], "n": h["n"], "t": "hospoda", "p": h["pos"], "a": h["adr"], "w": h["web"], "b": b, "x": []})
+        p_ = round(SILA["mapa"] * .5 ** (st / 4) * 100)
+        o = hosp.setdefault(h["id"], {"i": h["id"], "n": h["n"], "t": "hospoda", "p": h["pos"], "a": h["adr"], "w": h["web"], "b": [], "x": []})
+        for k in h["b"]:
+            if k not in I or p_ < 10: continue
+            s_ = next((y for y in o["b"] if y[0] == I[k]), None)
+            if s_: s_[1] = round(100 - (100 - s_[1]) * (100 - p_) / 100); s_[2].append(KOD["mapa"])
+            else: o["b"].append([I[k], p_, [KOD["mapa"]]])
+    out += [o for o in hosp.values() if o["b"]]
     if N < 15 or stara and len(out) < .7 * len(stara["mista"]) or stara and sum(len(x["x"]) for x in out) < .3 * sum(len(x["x"]) for x in stara["mista"]):
         raise SystemExit("Výsledek je podezřele malý, nechávám předchozí data")
     uloz("app.json", {"v": 1, "cas": D["cas"], "test": zprava, "piv": [[k, jmeno(piv[k]), piv[k]["pos"], piv[k]["web"]] for k in K], "mista": out})

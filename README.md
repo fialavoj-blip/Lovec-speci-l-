@@ -14,6 +14,8 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |
 | Beershop | skutečné počty kusů na prodejnách Praha a Brno | `regal.py` |
+| Sortiment řetězců | co stále vede Billa a Globus, místní minipivovary v Albertu | `retezce.py` |
+| Weby hospod | co hospoda uvádí na čepu | `hospody.py`, `weby.py` |
 | Letáky (kupi.cz) | co je v akci ve kterém řetězci a do kdy | `letaky.py` |
 | Kaufland Regionalita | regionální výběr podle prodejny | `data/kaufland.json` |
 | Pivní deníček | doplněk, appka se ptá živě jen na požádání, data se sem neukládají | `app/www/app.js` |
@@ -48,5 +50,7 @@ Testy: `for t in unit poloha here watch how; do node app/test/$t.js; done` (pot�
 ## Pravidla sběru
 
 Sběrač se představuje jako `LovecSpecialuBot`, ctí `robots.txt`, mezi dotazy na stejný web čeká aspoň sekundu a ukládá jen vytěžené údaje, ne stránky.
+
+Weby, které roboty odmítají nebo je zakazují v podmínkách (Tesco, Makro, Kaufland, BeerGeek, Wolt), sběrač vynechává.
 
 Data z mapy © přispěvatelé OpenStreetMap, licence [ODbL](https://opendatacommons.org/licenses/odbl/).

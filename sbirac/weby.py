@@ -6,6 +6,7 @@ from spolecne import bez, nacti, stahni
 
 CACHE = Path(__file__).resolve().parent.parent / ".cache"
 OBCHOD = re.compile(r"piv|beer|nabidk|sortiment|sklad|na-?cepu|lahv|plech|produkt|e-?shop|obchod|speci|minipiv|craft|ipa|lezak|stout|sour|category|kategorie")
+HOSPODA = re.compile(r"piv|cep|napoj|listek|beer|tap|menu|nabidk|jidel|drink")
 PIVOVAR = re.compile(r"kde-?(nas|koup|toci|najd|pivo|sezen|dostan|se)|odber|prodejn|distribu|obchod|koupit|partner|e-?shop|nase-?piv|piva|nabidk|sortiment|hospod|restaurac|kam-|kontakt")
 NE = re.compile(r"\.(jpe?g|png|gif|pdf|webp|svg|zip|docx?|mp4|ics)$|kosik|cart|login|prihla|registr|obchodni-podm|gdpr|cookie|blog|aktualit|clan(ek|ky)|novink|recept|mailto:|tel:|javascript:|add-to|[?&](do|sort|order|filter|add)", re.I)
 CIZI = re.compile(r"facebook|instagram|google|business\.site|twitter|youtube|tripadvisor|foursquare|firmy\.cz|mapy\.cz|menicka|webnode\.cz/$")
@@ -35,9 +36,9 @@ def odkazy(zaklad, h, vzor):
 def projdi(web, druh, limit):
     """Vrátí seznam [adresa, html] nejslibnějších stránek jednoho webu."""
     f = CACHE / (hashlib.sha1((druh + web).encode()).hexdigest()[:16] + ".json")
-    if f.exists() and time.time() - f.stat().st_mtime < (.8 if web in SKLAD else 5) * 86400:
+    if f.exists() and time.time() - f.stat().st_mtime < (.8 if web in SKLAD else 8 if druh == "hospoda" else 5) * 86400:
         return json.loads(f.read_text())
-    vzor, konec = (PIVOVAR if druh == "pivovar" else OBCHOD), time.time() + (110 if limit > 14 else 60)
+    vzor, konec = {"pivovar": PIVOVAR, "hospoda": HOSPODA}.get(druh, OBCHOD), time.time() + (110 if limit > 14 else 60 if druh != "hospoda" else 35)
     r = stahni(web)
     if not r:
         return []
@@ -64,6 +65,8 @@ def cile():
     for m in nacti("mista.json", []):
         if m["web"] and m["typ"] != "retez" and not CIZI.search(m["web"]):
             c.setdefault((m["web"], "obchod"), 30 if m["typ"] == "pivoteka" else 8)
+    for m in nacti("hospody_web.json", []):
+        c.setdefault((m["web"], "hospoda"), 5)
     for p in nacti("pivovary.json", []):
         if p["web"] and not p["velky"] and not CIZI.search(p["web"]):
             c.setdefault((p["web"], "pivovar"), 8)
@@ -74,7 +77,7 @@ if __name__ == "__main__":
     c, t = cile(), time.time()
     print(len(c), "webů")
     ok = n = 0
-    with cf.ThreadPoolExecutor(48) as ex:
+    with cf.ThreadPoolExecutor(64) as ex:
         for r in cf.as_completed([ex.submit(projdi, w, d, l) for (w, d), l in c.items()]):
             try:
                 x = r.result()

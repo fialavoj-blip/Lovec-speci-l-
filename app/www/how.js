@@ -21,7 +21,7 @@ function openHow(brewery){const t=feed.test||{},cnt=feed.mista.reduce((a,m)=>(a[
  <p class="s" style="margin-top:24px">Data aktualizovaná ${updated()}. Místa © přispěvatelé OpenStreetMap, ODbL.</p></div>`;
  $("how").hidden=false;$("how").scrollTop=0;document.body.style.overflow="hidden";drawMix();selMap(want<0&&!brewery?-1:hSel);$("how").querySelector(".bk").focus({preventScroll:true})}
 
-const EV=[["regal","Kusy na regálu",.95],["sklad","Skladem v e-shopu",.9],["web","Na webu obchodu",.73],["letak","V letáku",.7],["odb","Uvádí ho pivovar",.5],["model","Můj odhad",.4]];
+const EV=[["regal","Kusy na regálu",.95],["sklad","Skladem v e-shopu",.9],["web","Na webu obchodu",.73],["letak","V letáku",.7],["odb","Ve stálém sortimentu řetězce",.5],["model","Můj odhad",.4]];
 function drawMix(){const web=feed.test?.cesta?.podle_appky/10||.7;EV[2][2]=web;const p=Math.min(.97,1-EV.reduce((a,[k,,q])=>a*(hOn[k]?1-q:1),1));
  $("ev").innerHTML=EV.map(([k,n,q])=>`<button data-ev="${k}" aria-pressed="${!!hOn[k]}"><span>${n}</span><span>${ten(q)}</span></button>`).join("");$("mix").innerHTML=glass(p>.01?p:null,"ipa")+`<p>${p>.01?ten(p):"nevím"}</p>`}
 

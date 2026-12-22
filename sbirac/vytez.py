@@ -11,7 +11,7 @@ NENI = re.compile(r"(?i)\b(vyprodáno|není skladem|nedostupn|není k dispozici|
 CENA = re.compile(r"(\d{2,4})(?:[.,]\d{2}|,-)?\s*(?:Kč|CZK)")
 
 
-STEJNE = {"knizeci": "knizeci-pivovar-plasy", "broumov": "opat", "bohemia": "regent", "nachod": "primator", "konicek-vojkovice": "konicek", "hostivar-1": "hostivar", "hostivar-h2": "hostivar", "beskydsky-pivovarek": "beskydsky", "obora-malsice": "obora"}
+STEJNE = {"kamenice": "kamenice-nad-lipou", "saxenberg": "saxenberg", "knizeci": "knizeci-pivovar-plasy", "broumov": "opat", "bohemia": "regent", "nachod": "primator", "konicek-vojkovice": "konicek", "hostivar-1": "hostivar", "hostivar-h2": "hostivar", "beskydsky-pivovarek": "beskydsky", "obora-malsice": "obora"}
 VYRAD = {"malt", "restaurant", "automat-matuska", "louka-", "kobyla", "sladovna", "lazne", "hotel", "burgr-s-fresh-burger-bistro"}
 
 
@@ -117,10 +117,12 @@ def hlavni():
     t0 = time.time(); piv = seznam(); mista = nacti("mista.json", [])
     def soubor(w, d): return CACHE / (hashlib.sha1((d + w).encode()).hexdigest()[:16] + ".json")
     C = [(k, soubor(*k)) for k in cile() if soubor(*k).exists()]
-    obch, piva = {}, {}
+    obch, piva, hosp = {}, {}, {}
     with cf.ProcessPoolExecutor(4, initializer=_start) as ex:
-        for w, d, (c, p) in ex.map(_prace, [x for x in C if x[0][1] == "obchod"], chunksize=4):
-            obch[w] = dict(c); piva[w] = p
+        for w, d, (c, p) in ex.map(_prace, [x for x in C if x[0][1] != "pivovar"], chunksize=8):
+            if d == "hospoda":
+                if c and len(c) <= 30: hosp[w] = [dict(c), [x for x in p if x[3] != 0]]
+            else: obch[w] = dict(c); piva[w] = p
     podle_webu = collections.defaultdict(list); jmeno = collections.defaultdict(list); mesta = collections.Counter()
     for m in mista:
         d = urllib.parse.urlsplit(m["web"]).netloc.removeprefix("www.")
@@ -134,8 +136,8 @@ def hlavni():
             s = json.loads(f.read_text()); vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
             r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
             if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
-    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod})
-    print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod))
+    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp})
+    print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod), "; hospody s pivovary", len(hosp))
     return obch, piva, dod
 
 
