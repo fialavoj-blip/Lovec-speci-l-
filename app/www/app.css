@@ -43,3 +43,4 @@ a.t{color:var(--ink);font-weight:700;display:inline-flex;align-items:center;min-
 .pl details{margin:12px 0 0;border:0}.pl summary{min-height:44px;text-decoration:underline;text-underline-offset:3px}.pl details .pl{padding:14px 0 14px 14px;border-bottom:0;border-top:1px solid var(--line)}.pl details .pl h3{font-size:18px}
 .places{display:grid}.places button{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-weight:700;padding:0 4px}.places p{margin-top:10px}
 #where{line-height:1.1;padding:8px 0}
+.wl{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.wl button{border:0;background:none;text-decoration:underline;color:var(--soft);flex:none}

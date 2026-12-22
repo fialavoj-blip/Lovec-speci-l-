@@ -42,6 +42,7 @@ Měli a Neměli zůstávají v telefonu a upravují šanci na místě a slaběji
 ## Upozornění
 
 - **Denní tip** (`Watch.java`): nejvýš jeden denně odpoledne, pro místo posledního použití appky.
+- **Připomeň mi, až budu poblíž**: pivo nebo pivovar z detailu, z hledání, nebo sdílením textu z jiné appky (Untappd). Appka předá Androidu místa, kde ho nejspíš mají; do 1,5 km se ozve i za jízdy, totéž nejdřív za tři dny.
 - **Všimni si, kde jsem** (`Here.java`): dobrovolné, vyžaduje polohu „Povolit vždy“. Zhruba po čtvrthodině zjistí přibližnou polohu bez GPS. Tip pošle, až když se člověk zastaví, do 3 km, mezi 10. a 21. hodinou, nejvýš dvakrát denně a na stejném místě nejvýš jednou týdně. Poloha zůstává v telefonu.
 
 ## Spuštění
@@ -50,12 +51,14 @@ Měli a Neměli zůstávají v telefonu a upravují šanci na místě a slaběji
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how hlaseni misto; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how hlaseni misto doba prani; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Pravidla sběru
 
 Sběrač se představuje jako `LovecSpecialuBot`, ctí `robots.txt`, mezi dotazy na stejný web čeká aspoň sekundu a ukládá jen vytěžené údaje, ne stránky.
 
 Weby, které roboty odmítají nebo je zakazují v podmínkách (Tesco, Makro, Kaufland, BeerGeek, Wolt), sběrač vynechává.
+
+Untappd: stránky zakazují roboty, proto je appka nečte. Napojení na účet (seznam přání, vypitá piva) by šlo jen přes oficiální API s přiděleným klíčem; podmínky zakazují stavět z dat vlastní databázi a vyžadují mazání mezipaměti do 24 hodin.
 
 Data z mapy © přispěvatelé OpenStreetMap, licence [ODbL](https://opendatacommons.org/licenses/odbl/).

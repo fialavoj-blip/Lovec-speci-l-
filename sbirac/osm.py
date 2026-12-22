@@ -32,7 +32,7 @@ def misto(e):
     if web and not web.startswith("http"):
         web = "http://" + web
     ul = " ".join(x for x in (t.get("addr:street") or t.get("addr:place"), t.get("addr:housenumber")) if x)
-    return {"id": e["type"][0] + str(e["id"]), "n": t.get("name") or t.get("brand") or "", "pos": [round(p["lat"], 5), round(p["lon"], 5)], "adr": ", ".join(x for x in (ul, t.get("addr:city")) if x), "web": web.split(";")[0].strip()}
+    return {"id": e["type"][0] + str(e["id"]), "n": t.get("name") or t.get("brand") or "", "pos": [round(p["lat"], 5), round(p["lon"], 5)], "adr": ", ".join(x for x in (ul, t.get("addr:city")) if x), "web": web.split(";")[0].strip()} | ({"oh": t["opening_hours"][:160]} if t.get("opening_hours") else {})
 
 
 def hlavni():

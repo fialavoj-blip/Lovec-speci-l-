@@ -16,11 +16,14 @@ public class Watch extends JobService{
  static String today(){return java.time.LocalDate.now().toString();}
  void end(){ui.removeCallbacksAndMessages(null);if(net!=null)net.shutdownNow();if(w!=null){w.destroy();w=null;}if(job!=null){jobFinished(job,false);job=null;}}
  String place(){return "null";}
+ void wish(String t,String x,String id){}
  void remember(String id){getSharedPreferences("tip",0).edit().putLong("p:"+id,System.currentTimeMillis()).commit();}
  void tell(String t,String x,String id){getSharedPreferences("tip",0).edit().putString("den",today()).commit();remember(id);Tip.show(this,1,t,x,id);}
  class Bridge{
   @JavascriptInterface public void load(int id,String url){net.execute(()->{String r="window.got("+id+","+Net.q(Net.fetch(url))+")";ui.post(()->{if(w!=null)w.evaluateJavascript(r,null);});});}
   @JavascriptInterface public void notify(String t,String x,String id){ui.post(()->{if(job!=null)tell(t,x,id);});}
+  @JavascriptInterface public void notifyWant(String t,String x,String id){ui.post(()->{if(job!=null)wish(t,x,id);});}
+  @JavascriptInterface public void targets(String c){Here.targets(Watch.this,c);}
   @JavascriptInterface public String place(){return Watch.this.place();}
   /** Historie odeslaných tipů {id: čas}. Drží ji Android, localStorage se při rychlém konci úlohy nemusí stihnout uložit. */
   @JavascriptInterface public String sent(){org.json.JSONObject o=new org.json.JSONObject();try{for(java.util.Map.Entry<String,?> e:getSharedPreferences("tip",0).getAll().entrySet())if(e.getKey().startsWith("p:"))o.put(e.getKey().substring(2),e.getValue());}catch(org.json.JSONException x){}return o.toString();}

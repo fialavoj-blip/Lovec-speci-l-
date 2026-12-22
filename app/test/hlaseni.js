@@ -5,7 +5,7 @@ await p.addInitScript(f=>{if(!localStorage.lovec)localStorage.lovec=JSON.stringi
 await p.goto('file://'+__dirname+'/../www/index.html');await p.waitForTimeout(500);const list=()=>p.$$eval('.tip,.li',l=>l.map(e=>e.innerText.replace(/\n+/g,' | ')));
 a((await list()).some(t=>/Muflon.*0,75 l/.test(t)),'objem');
 await p.fill('#q','tvarg');await p.waitForTimeout(300);a.match(await p.innerText('#view'),/V okruhu 5 km ho nevidím/);a.equal((await list()).length,2);await p.click('.li');a.match(await p.innerText('#detail'),/Daleko/);await p.keyboard.press('Escape');await p.keyboard.press('Escape');a.equal(await p.inputValue('#q'),'');
-await p.fill('#q','xyzq');await p.waitForTimeout(300);a.match(await p.innerText('#view'),/neznám/);await p.fill('#q','');await p.waitForTimeout(300);
+await p.fill('#q','xyzq');await p.waitForTimeout(300);a.match(await p.innerText('#view'),/nikde nevidím/);await p.fill('#q','');await p.waitForTimeout(300);
 await p.click('text=Muflon 14° NEIPA');a.equal(await p.locator('#detail .in > .pl').count(),1);a.match(await p.innerText('#detail summary'),/3 další prodejny Billa/);await p.click('#detail summary');a.equal(await p.locator('#detail details .pl').count(),3);
 await p.click('#detail .in > .pl > .act [data-rep="0"]');a(await p.locator('#detail details[open]').count()===1,'rozbalení přežije klepnutí');await p.keyboard.press('Escape');
 await p.click('text=Raven 13° Gose');await p.click('[data-rep="1"]');a.match(await p.getAttribute('a[href*="untappd"]','href'),/q=Raven%20Gose$/);await p.keyboard.press('Escape');

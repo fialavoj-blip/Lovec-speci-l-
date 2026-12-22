@@ -8,5 +8,7 @@ final class Moves{
  /** areas: "lat,lon,do;..." místa, kde už jsme byli a do kdy tam mlčíme */
  static boolean quiet(String areas,double[] p,long t){for(String s:areas.split(";")){String[] a=s.split(",");if(a.length==3&&Long.parseLong(a[2])>t&&km(Double.parseDouble(a[0]),Double.parseDouble(a[1]),p[0],p[1])<AREA)return true;}return false;}
  static String remember(String areas,double[] p,long until,long t){StringBuilder o=new StringBuilder(p[0]+","+p[1]+","+until);int n=1;for(String s:areas.split(";")){String[] a=s.split(",");if(a.length==3&&Long.parseLong(a[2])>t&&n++<60)o.append(';').append(s);}return o.toString();}
+ /** Je do dosahu některé hledané místo? cile: "lat,lon;lat,lon" */
+ static boolean near(String cile,double[] p,double kmMax){for(String s:cile.split(";")){int i=s.indexOf(',');if(i>0&&km(Double.parseDouble(s.substring(0,i)),Double.parseDouble(s.substring(i+1)),p[0],p[1])<=kmMax)return true;}return false;}
  static boolean hour(int h){return h>=10&&h<21;}
 }

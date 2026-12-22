@@ -223,6 +223,10 @@ def hlavni():
     out += [o for o in hosp.values() if o["b"]]
     if N < 15 or stara and len(out) < .7 * len(stara["mista"]) or stara and sum(len(x["x"]) for x in out) < .3 * sum(len(x["x"]) for x in stara["mista"]):
         raise SystemExit("Výsledek je podezřele malý, nechávám předchozí data")
+    oteviraci = {m["id"]: m["oh"] for m in mista + nacti("hospody_web.json", []) + nacti("hospody.json", []) if m.get("oh")} | {"p-" + p["k"]: p["oh"] for p in nacti("pivovary.json", []) if p.get("oh")}
+    for m in out:
+        if m["i"] in oteviraci: m["o"] = oteviraci[m["i"]]
+    print("otevírací doba u", sum("o" in m for m in out), "míst")
     uloz("app.json", {"v": 1, "cas": D["cas"], "test": zprava, "piv": [[k, jmeno(piv[k]), piv[k]["pos"], piv[k]["web"]] for k in K], "mista": out})
     uloz("overeni.json", zprava)
     print(len(out), "míst", collections.Counter(x["t"] for x in out), "piv", sum(len(x["x"]) for x in out))
