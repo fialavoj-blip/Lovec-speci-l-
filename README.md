@@ -11,6 +11,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | Zdroj | Co říká | Skript |
 |---|---|---|
 | OpenStreetMap | kde jsou pivovary, pivotéky, prodejny nápojů, supermarkety a hospody | `osm.py`, `hospody.py` |
+| OpenStreetMap | obce a čtvrti pro výběr místa, spouští se ručně | `obce.py` |
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |
 | Beershop | skutečné počty kusů na prodejnách Praha a Brno | `regal.py` |
@@ -49,7 +50,7 @@ Měli a Neměli zůstávají v telefonu a upravují šanci na místě a slaběji
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how hlaseni; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how hlaseni misto; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Pravidla sběru
 
