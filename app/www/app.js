@@ -127,11 +127,14 @@ async function watch(){try{const h=new Date().getHours();if(!st.push||!st.pos||h
 const cities={Praha:[50.083,14.42],Brno:[49.195,16.607],Ostrava:[49.835,18.29]};[...STORES.map(s=>[s.n.replace(/ - .*| II.*| \d.*$/,""),s.pos]),["Břeclav",[48.76,16.88]]].forEach(([n,p])=>cities[n]??=p);
 const names=Object.keys(cities).sort((a,b)=>a.localeCompare(b,"cs"));$("city2").add(new Option("Vybrat…",""));for(const c of names){$("city").add(new Option(c,c));$("city2").add(new Option(c,c))}$("city2").value=cities[st.name]?st.name:"";
 const panel=o=>{$("panel").hidden=!o;$("where").setAttribute("aria-expanded",o)};
-window.gps=(p,e)=>{$("loc").disabled=$("loc2").disabled=false;if(!p){say(e);return}st.pos=p;st.name="";$("city2").value="";save();panel(false);start()};
+// quiet = tiché obnovení při otevření appky: bez hlášek a jen když se člověk opravdu přesunul
+window.gps=(p,e,quiet)=>{$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";$("city2").value="";save();panel(false);start()};
 $("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("Zjišťuji polohu…");Android.locate()};
-$("city").onchange=$("city2").onchange=e=>{const c=e.target.value;if(!c)return;st.name=c;st.pos=cities[c];$("city2").value=c;save();panel(false);start()};
+$("city").onchange=$("city2").onchange=e=>{const c=e.target.value;if(!c)return;st.name=c;st.pos=cities[c];st.gps=false;$("city2").value=c;save();panel(false);start()};
 $("where").onclick=()=>panel($("panel").hidden);$("km").onclick=e=>{const k=e.target.dataset.k;if(k){st.km=+k;save();panel(false);start()}};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){tab=+b.dataset.tab;shown=30;draw();scrollTo(0,0)}};
+// Volá Android při návratu do appky. Kdo si vybral město ručně, tomu ho poloha nepřepíše.
+window.resumed=()=>{if(st.gps&&!busy)Android.refresh()};
 // Povolení upozornění žádáme až po zapnutí přepínače
 window.pushed=(ok,off)=>{st.push=ok;save();say(ok||off?"":"Upozornění jsou v telefonu zakázaná. Povolíš je v Nastavení, Aplikace, Lovec speciálů.");draw()};
 function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.dataset;
@@ -147,4 +150,4 @@ $("view").onclick=$("detail").onclick=tap;$("view").onchange=e=>{if(e.target.id=
 addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)back()});
 $("shelf").innerHTML=[[.55,"lager"],[.75,"sour"],[.9,"ipa"],[.7,"dark"],[.5,"strong"]].map(([p,k])=>glass(p,k)).join("");
 if(!APP){$("loc").hidden=$("loc2").hidden=true;if(!st.pos){st.pos=cities.Praha;st.name="Praha"}}
-if(WATCH)watch();else if(st.pos){start();if(APP&&Android.opened){const id=Android.opened();if(id)openItem(id)}}else draw();
+if(WATCH)watch();else if(st.pos){start();if(APP&&st.gps)Android.refresh();if(APP&&Android.opened){const id=Android.opened();if(id)openItem(id)}}else draw();

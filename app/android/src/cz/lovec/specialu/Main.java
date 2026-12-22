@@ -14,7 +14,8 @@ public class Main extends Activity{
  void js(String c){ui.post(()->{if(!isDestroyed())w.evaluateJavascript(c,null);});}
  class Bridge{
   @JavascriptInterface public void load(int id,String url){net.execute(()->js("window.got("+id+","+Net.q(Net.fetch(url))+")"));}
-  @JavascriptInterface public void locate(){ui.post(Main.this::locate);}
+  @JavascriptInterface public void locate(){ui.post(()->{quiet=false;locate();});}
+  @JavascriptInterface public void refresh(){ui.post(()->{if(may()&&wait==null){quiet=true;locate();}});}
   @JavascriptInterface public void notify(String t,String x,String id){Tip.show(Main.this,t,x,id);}
   @JavascriptInterface public void push(boolean on){ui.post(()->push0(on));}
   @JavascriptInterface public String opened(){String i=open;open=null;return i;}
@@ -23,6 +24,9 @@ public class Main extends Activity{
  void push0(boolean on){if(on&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2);return;}boolean k=on&&Tip.allowed(this);Watch.plan(this,k);js("window.pushed("+k+(on?"":",1")+")");}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String p=i.getStringExtra("pivo");if(p==null||p.isEmpty())return;open=p;w.evaluateJavascript("window.openItem?(openItem("+Net.q(p)+"),true):false",r->{if("true".equals(r))open=null;});}
  @Override public void onBackPressed(){w.evaluateJavascript("window.back()",r->{if(!"true".equals(r))finish();});}
+ boolean quiet;long left;
+ @Override protected void onPause(){super.onPause();left=System.currentTimeMillis();}
+ @Override protected void onResume(){super.onResume();if(left>0&&System.currentTimeMillis()-left>300000)js("window.resumed&&resumed()");}
  boolean may(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
  void locate(){if(!may()){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);return;}
   LocationManager m=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;List<String> on=m.getProviders(true);
@@ -34,7 +38,7 @@ public class Main extends Activity{
    ui.postDelayed(()->{if(wait==me){stop();if(old!=null&&System.currentTimeMillis()-old.getTime()<7200000)send(old);else fail("Polohu se nepodařilo zjistit. Vyber město.");}},20000);
   }catch(SecurityException e){fail("Bez povolení polohy vyber město.");}}
  void stop(){if(wait!=null){((LocationManager)getSystemService(LOCATION_SERVICE)).removeUpdates(wait);wait=null;}}
- void send(Location l){js("window.gps(["+l.getLatitude()+","+l.getLongitude()+"])");}
- void fail(String t){js("window.gps(null,"+Net.q(t)+")");}
+ void send(Location l){js("window.gps(["+l.getLatitude()+","+l.getLongitude()+"],null,"+quiet+")");}
+ void fail(String t){js("window.gps(null,"+Net.q(t)+","+quiet+")");}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){if(r==2){boolean k=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(k)push0(true);else js("window.pushed(false)");return;}if(may())locate();else fail("Bez povolení polohy vyber město.");}
 }

@@ -1,0 +1,5 @@
+// Poloha: tiché obnovení po přesunu, ručně vybrané město zůstává, bez polohy žádná hláška
+const {chromium}=require('playwright'),a=require('assert');(async()=>{const b=await chromium.launch();
+const go=async(gps,where)=>{const p=await b.newPage();await p.addInitScript(([gps,where])=>{localStorage.lovec=JSON.stringify({pos:[50.083,14.42],name:gps?'':'Praha',gps,km:10,rep:[]});window.asked=0;window.Android={load:i=>setTimeout(()=>got(i,null)),opened:()=>null,refresh:()=>{asked++;setTimeout(()=>window.gps(where,where?null:'chyba',true),50)}}},[gps,where]);
+await p.goto('file://'+__dirname+'/../www/index.html');await p.waitForTimeout(700);const r=await p.evaluate(()=>[asked,st.pos[0],$("msg").hidden,visible().length+last.brews.length]);await p.close();return r};
+let r=await go(true,[49.195,16.607]);a.equal(r[1],49.195);a(r[3]>0);r=await go(true,[50.084,14.421]);a.equal(r[1],50.083);r=await go(true,null);a.deepEqual(r.slice(0,3),[1,50.083,true]);r=await go(false,[49.195,16.607]);a.deepEqual(r.slice(0,2),[0,50.083]);console.log('poloha OK');await b.close()})().catch(e=>{console.log(e.message);process.exit(1)});
