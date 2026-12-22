@@ -53,7 +53,11 @@ Společný strop (`Moves.allow`): nejvýš 3 denně, běžné tipy nejvýš 2 s 
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni verze; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+
+## Vydání nové verze
+
+Appka jednou denně čte `verze.json` a nabídne stažení z posledního vydání. Postup je v `app/vydej.sh`: nejdřív APK do vydání, potom `verze.json`. APK musí být podepsané stále stejným klíčem, jinak ho Android odmítne nainstalovat přes starou verzi.
 
 ## Pravidla sběru
 

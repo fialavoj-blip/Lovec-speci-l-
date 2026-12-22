@@ -25,6 +25,7 @@ volatile boolean ready;final long born=System.currentTimeMillis();WebView w;fina
   @JavascriptInterface public void share(String t){ui.post(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t),"Poslat hlášení")));}
   @JavascriptInterface public void targets(String c){Here.targets(Main.this,c);}
   @JavascriptInterface public String shared(){String t=shared;shared=null;return t;}
+  @JavascriptInterface public int version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(PackageManager.NameNotFoundException e){return Integer.MAX_VALUE;}}
   @JavascriptInterface public void ready(){ui.post(()->{ready=true;w.invalidate();((View)w.getParent()).invalidate();});}
   @JavascriptInterface public String opened(){String i=open;open=null;return i;}
   @JavascriptInterface public void done(){}}

@@ -83,11 +83,16 @@ const modes=()=>`<div class="seg mode" role="group" aria-label="Co hledáš">${[
 const updated=()=>{const d=Math.round((Date.now()/1000-feed.cas)/86400);return d<1?"dnes":d<2?"včera":`před ${d} dny`};
 const more=(l)=>l.length>shown?`<button class="more" data-more="1">Ukázat další (${l.length-shown})</button>`:"";
 const about=()=>`<button class="peek" data-how="1"><span><b>Jak to vím?</b>Podívej se, odkud beru data, kam pivo doteče a jak jsem dopadl proti skutečnému regálu.</span>${[["lager",.4],["ipa",.65],["strong",.9]].map(([k,p])=>glass(p,k)).join("")}</button>`;
+// Nová verze appky: jednou denně se podívá do verze.json, stažení i instalaci potvrzuje člověk. Android přijme jen APK se stejným podpisem.
+const VER_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/verze.json",APK_URL="https://github.com/fialavoj-blip/Lovec-speci-l-/releases/latest/download/lovec-specialu.apk";
+let ver=read("lovec-ver",{});const newer=()=>APP&&Android.version&&ver.kod>Android.version()&&!(ver.kod===ver.skip&&Date.now()<ver.until);
+async function checkVersion(){if(!APP||!Android.version||Date.now()-(ver.t||0)<DAY)return;try{const v=JSON.parse(await load(VER_URL));if(Number.isInteger(v.kod)){ver={...ver,kod:v.kod,nazev:String(v.nazev||"").slice(0,12),co:String(v.co||"").slice(0,200),t:Date.now()};write("lovec-ver",ver);draw()}}catch(e){}}
+const update=()=>newer()?`<div class="note upd"><b>Je nová verze ${esc(ver.nazev)}</b><p>${esc(ver.co)}</p><div><a class="cta" href="${APK_URL}">Stáhnout</a><button data-later="1">Později</button></div><p class="s">Po stažení soubor otevři a dej Aktualizovat. Nastavení ti zůstane.</p></div>`:"";
 // Stará data přiznáme rovnou nad seznamem; šance konkrétních piv mezitím klesá sama (aging v core.js)
 const stale=()=>{const d=Math.floor((Date.now()/1000-feed.cas)/86400);return d>=3?`<p class="note" style="margin-top:12px"><b>Data jsou ${d} ${d<5?"dny":"dní"} stará.</b> ${APP?"Připoj se k internetu a otevři appku znovu, novější si stáhnu.":"Novější má appka v Androidu."}</p>`:""};
 function vBeers(){const raw=visible().filter(o=>o.own?!sty:styleOk(o.n,sty)),SRT=l=>order?l.sort(ORD[order][1]):varied(l,o=>o.rank*worth(o,feed)*(openState(o.best,Date.now())?.open===false?.6:1)),all=SRT(raw),t=!order&&!sty&&all[0]?.best.p>=.5?all[0]:null,l=t?all.slice(1):all,s=APP&&st.mode!==2&&shopNear(),left=last.near.filter(p=>!det[p.id]).length;
  const br=all.length<10&&!sty?last.brews.filter(o=>!isBig(o.n)).slice(0,8):[];
- return modes()+stale()+(t?`<button class="tip ${dk(kindOf(t))}" style="${bg(kindOf(t))}" data-open="${esc(t.id)}"><div><b>Nejlepší trefa</b><h2>${esc(t.n)}</h2><b class="n">Šance ${ten(t.best.p)}</b>${esc(t.best.name)}, ${far(t.best.d)}<br>${op(t.best)?op(t.best)[0].toUpperCase()+op(t.best).slice(1):seen(t.best)[0].toUpperCase()+seen(t.best).slice(1)}</div>${glass(t.best.p,liquid(kindOf(t)))}</button>`:"")
+ return modes()+update()+stale()+(t?`<button class="tip ${dk(kindOf(t))}" style="${bg(kindOf(t))}" data-open="${esc(t.id)}"><div><b>Nejlepší trefa</b><h2>${esc(t.n)}</h2><b class="n">Šance ${ten(t.best.p)}</b>${esc(t.best.name)}, ${far(t.best.d)}<br>${op(t.best)?op(t.best)[0].toUpperCase()+op(t.best).slice(1):seen(t.best)[0].toUpperCase()+seen(t.best).slice(1)}</div>${glass(t.best.p,liquid(kindOf(t)))}</button>`:"")
  +`<div class="chips" role="group" aria-label="Druh piva">${STYLES.map((x,i)=>`<button data-sty="${i}" aria-pressed="${i===sty}">${x[0]}</button>`).join("")}</div><div class="ord"><label for="ord">Řadit podle</label><select id="ord">${ORD.map((x,i)=>`<option value="${i}" ${i===order?"selected":""}>${x[0]}</option>`).join("")}</select></div>`
  +(l.slice(0,shown).map(row).join("")||(t||busy?"":`<div class="empty"><h2>Konkrétní pivo tu neznám</h2><p>Zkus větší vzdálenost nebo jiný druh. Pivovary, na které tu máš šanci, jsou níž a v záložce Pivovary.</p></div>`))+more(l)
  +(br.length?`<h2 class="h">Pivovary, na které tu máš šanci</h2><p class="s">Konkrétní pivo neznám, ale něco od nich čekám.</p>${br.map(row).join("")}`:"")
@@ -195,6 +200,7 @@ function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.datase
  else if(b.id==="send")sendReport();
  else if(D.kind){st.kinds=st.kinds.includes(D.kind)?st.kinds.filter(k=>k!==D.kind):[...st.kinds,D.kind];save();draw()}
  else if(D.un){st.watch=st.watch.filter(w=>w.k!==D.un);save();draw()}
+ else if(D.later){ver={...ver,skip:ver.kod,until:Date.now()+3*DAY};write("lovec-ver",ver);draw()}
  else if(D.want)toggleWant(D.want,!!D.wb);
  else if(D.watch){const k=key(D.watch);st.watch=st.watch.some(w=>w.k===k)?st.watch.filter(w=>w.k!==k):[...st.watch,{k,n:D.watch}];save();draw()}
  else if(b.id==="push"){if(!APP)say("Upozornění chodí jen z appky v Androidu.");else Android.push(!st.push)}
@@ -210,4 +216,4 @@ if(WATCH)location.hash==="#here"?here():watch();else{const id=APP&&Android.opene
  // Pivo z upozornění může být až v čerstvých datech, proto se detail otevře znovu po jejich načtení
  if(st.pos)start().then(()=>{if(id&&!cur)openItem(id)});else draw();if(APP&&st.gps&&!id)Android.refresh();const sh=APP&&Android.shared?.();if(sh&&st.pos)sharedText(sh)}
 // Ne přes requestAnimationFrame: dokud Android drží úvodní obrazovku, stránka se nekreslí a nezavolalo by se
-if(APP&&!WATCH)setTimeout(()=>Android.ready?.(),60);
+if(APP&&!WATCH){setTimeout(()=>Android.ready?.(),60);setTimeout(checkVersion,3000)}
