@@ -7,3 +7,4 @@ out/
 key.pass
 app/www/feed.js
 *.zip
+!/apk/lovec-specialu.apk

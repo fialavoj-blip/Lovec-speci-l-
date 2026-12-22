@@ -57,7 +57,7 @@ Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni ve
 
 ## Vydání nové verze
 
-Appka jednou denně čte `verze.json` a nabídne stažení z posledního vydání. Postup je v `app/vydej.sh`: nejdřív APK do vydání, potom `verze.json`. APK musí být podepsané stále stejným klíčem, jinak ho Android odmítne nainstalovat přes starou verzi.
+Appka jednou denně čte `verze.json` a nabídne stažení `apk/lovec-specialu.apk`. Vydává se skriptem `app/vydej.sh`. APK musí být podepsané stále stejným klíčem, jinak ho Android odmítne nainstalovat přes starou verzi.
 
 ## Pravidla sběru
 

@@ -84,7 +84,7 @@ const updated=()=>{const d=Math.round((Date.now()/1000-feed.cas)/86400);return d
 const more=(l)=>l.length>shown?`<button class="more" data-more="1">Ukázat další (${l.length-shown})</button>`:"";
 const about=()=>`<button class="peek" data-how="1"><span><b>Jak to vím?</b>Podívej se, odkud beru data, kam pivo doteče a jak jsem dopadl proti skutečnému regálu.</span>${[["lager",.4],["ipa",.65],["strong",.9]].map(([k,p])=>glass(p,k)).join("")}</button>`;
 // Nová verze appky: jednou denně se podívá do verze.json, stažení i instalaci potvrzuje člověk. Android přijme jen APK se stejným podpisem.
-const VER_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/verze.json",APK_URL="https://github.com/fialavoj-blip/Lovec-speci-l-/releases/latest/download/lovec-specialu.apk";
+const VER_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/verze.json",APK_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/apk/lovec-specialu.apk";
 let ver=read("lovec-ver",{});const newer=()=>APP&&Android.version&&ver.kod>Android.version()&&!(ver.kod===ver.skip&&Date.now()<ver.until);
 async function checkVersion(){if(!APP||!Android.version||Date.now()-(ver.t||0)<DAY)return;try{const v=JSON.parse(await load(VER_URL));if(Number.isInteger(v.kod)){ver={...ver,kod:v.kod,nazev:String(v.nazev||"").slice(0,12),co:String(v.co||"").slice(0,200),t:Date.now()};write("lovec-ver",ver);draw()}}catch(e){}}
 const update=()=>newer()?`<div class="note upd"><b>Je nová verze ${esc(ver.nazev)}</b><p>${esc(ver.co)}</p><div><a class="cta" href="${APK_URL}">Stáhnout</a><button data-later="1">Později</button></div><p class="s">Po stažení soubor otevři a dej Aktualizovat. Nastavení ti zůstane.</p></div>`:"";
