@@ -82,7 +82,12 @@ def hlavni():
         if z: o[k] = {i: round(q, 2) for i, q in sorted(z.items())}
     stara = nacti("rozvoz.json") or {"pivovary": {}}
     if len(o) < .5 * len(stara["pivovary"]): print("POZOR: podezřele málo prodejen z webů pivovarů, nechávám stará data"); return
-    uloz("rozvoz.json", {"cas": int(time.time()), "pivovary": dict(sorted(o.items()))})
+    # Výpadek webu nebo starší mezipaměť seznam nesmaže, měsíc platí poslední známý
+    ted = int(time.time()); videno = {k: ted for k in o}
+    for k, z in stara["pivovary"].items():
+        t = stara.get("videno", {}).get(k, stara.get("cas", 0))
+        if k not in o and ted - t < 30 * 86400: o[k] = z; videno[k] = t
+    uloz("rozvoz.json", {"cas": ted, "videno": dict(sorted(videno.items())), "pivovary": dict(sorted(o.items()))})
     print("prodejny řetězců podle pivovarů:", {k: len(v) for k, v in o.items()})
 
 
