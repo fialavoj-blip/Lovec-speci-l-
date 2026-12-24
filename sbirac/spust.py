@@ -2,9 +2,9 @@
 import datetime, subprocess, sys
 from pathlib import Path
 Z = Path(__file__).resolve().parent
-kroky = (["osm.py", "hospody.py"] if datetime.date.today().weekday() == 0 or "--vse" in sys.argv else []) + ["weby.py", "letaky.py", "retezce.py", "regal.py"]
+kroky = (["osm.py", "hospody.py"] if datetime.date.today().weekday() == 0 or "--vse" in sys.argv else []) + ["weby.py", "letaky.py", "retezce.py", "albert.py", "regal.py"]
 for k in kroky:
     r = subprocess.run([sys.executable, Z / k])
     if r.returncode: print("POZOR:", k, "selhal, zůstávají stará data", flush=True)
-for k in ("vytez.py", "model.py"):
+for k in ("vytez.py", "model.py", "zkouska.py"):
     subprocess.run([sys.executable, Z / k], check=True)

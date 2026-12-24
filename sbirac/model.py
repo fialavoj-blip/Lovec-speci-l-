@@ -13,8 +13,8 @@ from osm import km
 from spolecne import bez, klic, nacti, uloz
 from vytez import STEJNE, seznam
 
-# Síla důkazů. "mereno": spočítáno z regálu Beershopu a z obchodů, které značí i vyprodané (viz zmer()); ostatní je předpoklad.
-SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "odberatel": .5, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "sortiment": .5, "z_regionu": .5, "cep": .55, "lokalni": .5}
+# Síla důkazů. Web a odběratele měříme při každém sběru (zmer, sila_odberatel), dosah regionálních piv v řetězcích také (dosah_kauflandu); ostatní je předpoklad.
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "sortiment": .5, "z_regionu": .5, "cep": .55, "lokalni": .5}
 KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10, "sortiment": 11, "cep": 12, "lokalni": 13}
 VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 
@@ -42,6 +42,35 @@ def nazev(n, p):
 def jmeno(p):
     n = re.sub(r"(?i),?\s*(spol\. ?s ?r\. ?o\.?|s\. ?r\. ?o\.?|a\. ?s\.?)$", "", p["n"]).strip()
     return p["j"] if p.get("znacka") and not n.lower().endswith("pivovar") else n
+
+
+def dosah_kauflandu(kauf, P, I, kk):
+    """Jak daleko řetězec vozí regionální pivo? Kaufland má jako jediný veřejné seznamy podle krajů, proto slouží jako měřítko.
+    -> funkce vzdálenost v km -> podíl prodejen, pro které je pivovar v regionálním výběru"""
+    meze, ma, vse = [0, 20, 40, 60, 80, 120, 700], np.zeros(6), np.zeros(6)
+    vsichni = {kk(n) for l in kauf["seznam"].values() for n in l if kk(n) in I}
+    for s in kauf["prodejny"]:
+        l, d = {kk(n) for n in kauf["seznam"].get(s[3], [])}, vzdal(P, s[1])
+        for k in vsichni:
+            if not np.isnan(d[I[k]]):
+                b = min(5, int(np.searchsorted(meze, d[I[k]], "right")) - 1); vse[b] += 1; ma[b] += k in l
+    q = np.minimum.accumulate(ma / np.maximum(1, vse))
+    return (lambda d: .1 if np.isnan(d) else float(np.interp(d, [10, 30, 50, 70, 100, 200], q))), [round(float(x), 2) for x in q]
+
+
+def sila_odberatel(D, mista, T, I, pr, Y, m0=6):
+    """Pivovar uvádí obchod mezi odběrateli. Jak často ho ten obchod na svém webu opravdu má? Měřeno tam, kde známe obojí,
+    u každého pivovaru stažené k průměru. Odečítáme, co by řekl samotný model, aby se totéž nepočítalo dvakrát."""
+    radek, podle, videno, z = {w: i for i, (w, _, _) in enumerate(T)}, {m["id"]: m for m in mista}, set(), collections.defaultdict(list)
+    for k, x in D["dodavky"].items():
+        for i in x["mista"]:
+            r = radek.get(podle.get(i, {}).get("web"))
+            if k in I and r is not None and (r, k) not in videno: videno.add((r, k)); z[k].append((Y[r, I[k]], pr[r, I[k]]))
+    vse = [x for l in z.values() for x in l]
+    if len(vse) < 15: return (lambda k: .2), None
+    prum, mod = (sum(y for y, _ in vse) + 2) / (len(vse) + 6), float(np.mean([p for _, p in vse]))
+    sila = lambda k: float(np.clip(1 - (1 - (sum(y for y, _ in z[k]) + m0 * prum) / (len(z[k]) + m0)) / (1 - mod), .05, .6))
+    return sila, [len(vse), round(float(np.mean([y for y, _ in vse])), 2)]
 
 
 def regaly(mista):
@@ -124,21 +153,28 @@ def hlavni():
     nej = float(np.mean(obl["nejblizsi"])) if obl["nejblizsi"] else 0
     zprava = {"obchodu": N, "pivovaru": len(K), "naslepo": shrnuti(Y, pr), "kalibrace": kalibrace(Y.ravel(), pr.ravel()), "regal": regal,
               "cesta": {"situaci": len(obl["nejblizsi"]), "nejblizsi_pivoteka": round(10 * nej * prevod, 1), "podle_appky": round(10 * prevod, 1)}, "web_na_regal": Z, "vahy": [round(float(x), 3) for x in w]}
+    kk = lambda n: STEJNE.get(klic(n), klic(n))
+    kauf = nacti("kaufland.json"); dosah, krivka = dosah_kauflandu(kauf, P, I, kk); odber, mereno = sila_odberatel(D, mista, T, I, pr, Y)
+    zprava["dosah_retezce"], zprava["odberatele"] = krivka, mereno
     print(json.dumps(zprava, ensure_ascii=False))
     stara = nacti("app.json"); denni_zkouska(stara, D, R, piv, reg_id); zprava["denni"] = (nacti("historie.json") or [None])[-1]
 
     e = collections.defaultdict(lambda: collections.defaultdict(dict))   # místo -> pivovar -> zdroj -> p
     for k, d in D["dodavky"].items():
         if k in I:
-            for i in d["mista"]: e[i][k]["odberatel"] = SILA["odberatel"]
+            for i in d["mista"]: e[i][k]["odberatel"] = odber(k)
     stari = max(0, (time.time() - D["cas"]) / 86400)
     letak = collections.defaultdict(dict); dnes = datetime.date.today().isoformat()
     for r, k, n, c, do, *ob in (nacti("letaky.json") or {"akce": []})["akce"]:
         if k in I and (do is None or do >= dnes): letak[r].setdefault(k, []).append([n, c, *ob])
     sort_ = [x for x in (nacti("retezce.json") or {"piva": []})["piva"] if x[1] in I]
     lokal = (nacti("retezce.json") or {}).get("mistni", [])
-    kk = lambda n: STEJNE.get(klic(n), klic(n))
-    kauf = nacti("kaufland.json")
+    # Alberty s vlastním výběrem minipivovarů podle webu prodejny; prodejnu z mapy párujeme do 400 m
+    alb = (nacti("albert.json") or {}).get("prodejny", {}).values(); alb = [a for a in alb if a["pos"]]
+    podil = sum(a["mini"] for a in alb) / len(alb) if alb else .5
+    def minipivovary(pos):
+        a = min(alb, key=lambda a: km(a["pos"], pos), default=None)
+        return a["mini"] if a and km(a["pos"], pos) < .4 else podil
     ztrata = [n for l in kauf["seznam"].values() for n in l if kk(n) not in I]
     if ztrata: print("POZOR: pivovary Kauflandu bez záznamu:", sorted(set(ztrata)))
     out = []
@@ -176,18 +212,19 @@ def hlavni():
                 if r != m["ret"] or k not in I: continue
                 dd = d[I[k]]
                 # Kategorie "Pivo z regionu" platí hlavně pro prodejny blízko pivovaru
-                q = SILA["z_regionu"] * (1 if dd < 60 else .6 if dd < 120 else .25) if reg else SILA["sortiment"]
+                q = SILA["z_regionu"] * max(.1, dosah(dd)) if reg else SILA["sortiment"]
                 E[k]["sortiment"] = max(q, E[k].get("sortiment", 0))
                 if not any(bez(x[0])[:14] == bez(n)[:14] and x[1] == k for x in piva): piva.append([n, k, c, q, 0, *ob])
-            for r, k in lokal:
-                if r == m["ret"] and k in I:
-                    dd = d[I[k]]
-                    # Místní výběr podle prodejny: blízko pivovaru spíš ano, daleko málokdy; bez polohy bereme střed
-                    E[k]["lokalni"] = SILA["lokalni"] * (.45 if np.isnan(dd) else 1 if dd < 40 else .65 if dd < 80 else .3 if dd < 150 else .15)
+            # Místní výběr: jen prodejny, které ho na webu uvádějí, a jen pivovary z dosahu. Kolik jich v lednici je, nevíme;
+            # Kaufland mívá pět a seznam Albertu jmenuje 23 ze 60 pivovarů, proto čekáme v součtu nejvýš 2,5 (předpoklad).
+            ma = minipivovary(m["pos"]) if lokal and m["ret"] == "Albert" else 0
+            if ma:
+                blizko = {k: dosah(d[I[k]]) for r, k in lokal if r == m["ret"] and k in I}
+                for k, v in blizko.items(): E[k]["lokalni"] = ma * v * min(SILA["lokalni"], 2.5 / max(.01, sum(blizko.values())))
             for k, x in D["dodavky"].items():
                 if k in I and m["ret"] in x["ret"]:
                     dd = d[I[k]]
-                    E[k]["retez"] = SILA["retez"] * (1 if dd < 40 else .4 if dd < 100 else .1)
+                    E[k]["retez"] = SILA["retez"] * max(.1, dosah(dd))
             if m["ret"] == "Kaufland":
                 pr_ = min(kauf["prodejny"], key=lambda s: km(s[1], m["pos"]))
                 if km(pr_[1], m["pos"]) < 6:

@@ -28,7 +28,7 @@ function withReports(p,s,b,rep,now){const r=rep.filter(r=>r.s===s&&r.b===b).pop(
 const STYLES=[["Všechno",/./],["IPA a APA",/ipa|apa\b|pale ale|neipa|hazy/],["Ležáky",/(11|12)°(?!.*(ipa|apa|ale|stout|sour|gose))|lezak|pils/],["Tmavá a stouty",/stout|porter|tmav|cern[ey]|black/],["Kyselá a ovocná",/sour|gose|kysel|berliner|lambic|visen|malin|kriek|merun|mango|svestk/],["Silná od 14°",/(1[4-9]|2\d|3\d)(?:[.,]\d)?°|imperial|bock/]];
 const styleOk=(n,i)=>STYLES[i][1].test(ascii(n).replace(/\s*°/g,"°"));
 // Odkud víme, že tam pivo je (kódy vydává sbirac/model.py)
-const SRC={1:"skladem v e-shopu obchodu",2:"v nabídce na webu obchodu",3:"obchod uvádí sám pivovar",4:"v aktuálním letáku",5:"regionální výběr Kauflandu",6:"přímo v pivovaru",7:"odhad modelu podle vzdálenosti a rozšířenosti",8:"uvádí mapa OpenStreetMap",9:"pivovar uvádí tenhle řetězec",10:"spočítané kusy na regálu",11:"ve stálém sortimentu řetězce",12:"na webu hospody",13:"řetězec uvádí mezi místními minipivovary"};
+const SRC={1:"skladem v e-shopu obchodu",2:"v nabídce na webu obchodu",3:"obchod uvádí sám pivovar",4:"v aktuálním letáku",5:"regionální výběr Kauflandu",6:"přímo v pivovaru",7:"odhad modelu podle vzdálenosti a rozšířenosti",8:"uvádí mapa OpenStreetMap",9:"pivovar uvádí tenhle řetězec",10:"spočítané kusy na regálu",11:"ve stálém sortimentu řetězce",12:"na webu hospody",13:"prodejna má výběr minipivovarů a tenhle je z okolí"};
 const HOME=new Set(["retez","pivoteka","napoje","pivovar"]),OUT=new Set(["hospoda","pivovar"]);
 const fits=(t,mode)=>!mode||(mode===1?HOME:OUT).has(t);
 // Data ze sběrače stárnou: po dvou dnech jistota konkrétních piv klesá na polovinu každých 10 dní, u pivovarů každých 60
@@ -74,8 +74,9 @@ function build({pos,radius,feed,pubs=[],det={},bottles=[],rep=[],now,mode=0,only
  if(mode!==2)for(const b of bottles){const d=km(pos,b.pos);if(d<=radius)beer(b.n,brewOf(b.n),{s:b.s,name:b.shop,addr:b.addr,url:b.url,pos:b.pos,d,t:"pivoteka",p:.95,price:b.price,stock:b.k,src:[1],age:0,rb:b.n})}
  const fin=o=>{o.pl.sort((a,b)=>rank(b,nr)-rank(a,nr));o.best=o.pl[0];o.rank=rank(o.best,nr);return o},by=(a,b)=>b.rank-a.rank;
  return{beers:[...B.values()].map(fin).sort(by),brews:[...W.values()].map(fin).sort(by),near}}
-// Pořadí: šance krát blízkost. Dvacet kilometrů za jistým pivem je horší než kilometr za pravděpodobným.
-const rank=(x,r)=>(x.p??.1)*Math.exp(-x.d/(r*.8));
+// Pořadí podle toho, kolik cesty stojí jeden úspěch: (cesta + pevná námaha za zastávku) / šance. Námaha odpovídá 60 % zvoleného okruhu,
+// takže jistá pivotéka 4,5 km daleko porazí nejistý supermarket za rohem, ale při slušné šanci vyhraje ten bližší.
+const rank=(x,r)=>(x.p??.1)*.6*r/(x.d+.6*r);
 // Které hospody mají nejspíš čerstvé záznamy: rotující pípa (váha 1) a nedávno založená piva (váha 2, patnáct nejnovějších ještě o 2 víc) a čerstvě přidaná hospoda (1)
 function mergeSignals(pubs,rot,fresh,top=[]){const m=new Map(pubs.map(p=>[p.id,{...p,w:0}]));for(const[l,w]of[[rot,1],[fresh,2],[top,2]])for(const p of l){const o=m.get(p.id)||m.set(p.id,{...p,w:0}).get(p.id);o.w+=w}for(const o of m.values())if(o.id>5e4)o.w++;return[...m.values()]}
 // Z odkazů na stránce hospody vezmeme oblast (kraj/okres) a z ní nejnovější čísla piv

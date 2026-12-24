@@ -15,7 +15,8 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |
 | Beershop | skutečné počty kusů na prodejnách Praha a Brno | `regal.py` |
-| Sortiment řetězců | co stále vede Billa a Globus, místní minipivovary v Albertu | `retezce.py` |
+| Sortiment řetězců | co stále vede Billa a Globus, které minipivovary Albert odebírá | `retezce.py` |
+| Weby prodejen Albertu | která prodejna má „Výběr z českých minipivovarů“ | `albert.py` |
 | Weby hospod | co hospoda uvádí na čepu | `hospody.py`, `weby.py` |
 | Letáky (kupi.cz) | co je v akci ve kterém řetězci a do kdy | `letaky.py` |
 | Kaufland Regionalita | regionální výběr podle prodejny | `data/kaufland.json` |
@@ -23,7 +24,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 
 ## Model
 
-- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Síla „regál“ a „web obchodu“ je naměřená (kolik z uvedeného je opravdu k mání), síla letáku, odběratele, řetězce, mapy a vlastního pivovaru je zatím předpoklad (`SILA` v `model.py`).
+- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Leták, mapa, vlastní pivovar a počet minipivovarů v lednici Albertu jsou zatím předpoklad (`SILA` v `model.py`).
 - **Naučený odhad** pro místa bez známé nabídky (`jadro_modelu.py`): rozšířenost značky, obliba v okolí a vzdálenost pivovaru. Součet šancí odpovídá velikosti sortimentu, kterou u neznámého obchodu bereme ze skutečných rozdělení.
 
 Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appka ho ukazuje v „Jak to vím?“:
@@ -31,7 +32,8 @@ Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appk
 1. **Naslepo:** schovaný obchod předpovíme jen z polohy a typu, bez znalosti velikosti sortimentu.
 2. **Regál:** tip pro prodejny Beershopu bez jejich dat proti skutečným počtům kusů.
 3. **Nejbližší pivotéka:** hledám konkrétní pivovar a mám jeden pokus. „Podle appky“ je podíl uvedeného, co je opravdu k mání; nejbližší obchod se násobí stejně.
-4. **Každý den:** předpověď konkrétních piv proti dalšímu sběru, `data/historie.json`.
+4. **Případy z terénu** (`sbirac/zkouska.py`): co se ukázalo jako chyba, nesmí se vrátit.
+5. **Každý den:** předpověď konkrétních piv proti dalšímu sběru, `data/historie.json`.
 
 Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál známe jen u dvou prodejen jedné sítě. Pro supermarkety a hospody zatím měřítko chybí.
 
