@@ -14,7 +14,7 @@ from spolecne import bez, klic, nacti, uloz
 from vytez import STEJNE, seznam
 
 # Síla důkazů. Web a odběratele měříme při každém sběru (zmer, sila_odberatel), dosah regionálních piv v řetězcích také (dosah_kauflandu); ostatní je předpoklad.
-SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "sortiment": .5, "z_regionu": .5, "cep": .55, "lokalni": .5}
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "sortiment": .5, "z_regionu": .5, "cep": .55, "prodejna": .7}
 KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10, "sortiment": 11, "cep": 12, "lokalni": 13}
 VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 
@@ -56,6 +56,21 @@ def dosah_kauflandu(kauf, P, I, kk):
                 b = min(5, int(np.searchsorted(meze, d[I[k]], "right")) - 1); vse[b] += 1; ma[b] += k in l
     q = np.minimum.accumulate(ma / np.maximum(1, vse))
     return (lambda d: .1 if np.isnan(d) else float(np.interp(d, [10, 30, 50, 70, 100, 200], q))), [round(float(x), 2) for x in q]
+
+
+def dosah_albertu(rozvoz, mista, mini, piv):
+    """Pivovary, které zveřejňují seznam prodejen: jakou část Albertů s výběrem minipivovarů v dané vzdálenosti opravdu mají?"""
+    meze, ma, vse = [0, 40, 60, 80, 120], np.zeros(4), np.zeros(4)
+    alb = [m for m in mista if m["typ"] == "retez" and m["ret"] == "Albert" and mini(m["pos"]) == 1]; jm = 0
+    for k, z in rozvoz.items():
+        if k not in piv or not piv[k]["pos"] or sum(m["id"] in z for m in alb) < 2: continue
+        jm += 1
+        for m in alb:
+            d = km(m["pos"], piv[k]["pos"])
+            if d < 120: b = int(np.searchsorted(meze, d, "right")) - 1; vse[b] += 1; ma[b] += z.get(m["id"], 0)
+    if jm < 4: return (lambda d: .05 if np.isnan(d) else float(np.interp(d, [40, 50, 70, 100], [.3, .16, .09, 0]))), None
+    q = np.minimum.accumulate(ma / np.maximum(1, vse))
+    return (lambda d: .05 if np.isnan(d) else float(np.interp(d, [35, 50, 70, 100], q))), {"pivovaru": jm, "podil": [round(float(x), 2) for x in q]}
 
 
 def sila_odberatel(D, mista, T, I, pr, Y, m0=6):
@@ -175,6 +190,10 @@ def hlavni():
     def minipivovary(pos):
         a = min(alb, key=lambda a: km(a["pos"], pos), default=None)
         return a["mini"] if a and km(a["pos"], pos) < .4 else podil
+    rozvoz = (nacti("rozvoz.json") or {}).get("pivovary", {}); podle_id = {m["id"]: m for m in mista}
+    rozvoz = {k: {i: q for i, q in z.items() if i in podle_id} for k, z in rozvoz.items()}
+    seznamy = {k: {podle_id[i]["ret"] for i in z} for k, z in rozvoz.items()}
+    dosah_a, zprava["dosah_albertu"] = dosah_albertu(rozvoz, mista, minipivovary, piv); print("Albert podle vzdálenosti:", zprava["dosah_albertu"])
     ztrata = [n for l in kauf["seznam"].values() for n in l if kk(n) not in I]
     if ztrata: print("POZOR: pivovary Kauflandu bez záznamu:", sorted(set(ztrata)))
     out = []
@@ -215,16 +234,22 @@ def hlavni():
                 q = SILA["z_regionu"] * max(.1, dosah(dd)) if reg else SILA["sortiment"]
                 E[k]["sortiment"] = max(q, E[k].get("sortiment", 0))
                 if not any(bez(x[0])[:14] == bez(n)[:14] and x[1] == k for x in piva): piva.append([n, k, c, q, 0, *ob])
-            # Místní výběr: jen prodejny, které ho na webu uvádějí, a jen pivovary z dosahu. Kolik jich v lednici je, nevíme;
-            # Kaufland mívá pět a seznam Albertu jmenuje 23 ze 60 pivovarů, proto čekáme v součtu nejvýš 2,5 (předpoklad).
-            ma = minipivovary(m["pos"]) if lokal and m["ret"] == "Albert" else 0
-            if ma:
-                blizko = {k: dosah(d[I[k]]) for r, k in lokal if r == m["ret"] and k in I}
-                for k, v in blizko.items(): E[k]["lokalni"] = ma * v * min(SILA["lokalni"], 2.5 / max(.01, sum(blizko.values())))
             for k, x in D["dodavky"].items():
                 if k in I and m["ret"] in x["ret"]:
                     dd = d[I[k]]
                     E[k]["retez"] = SILA["retez"] * max(.1, dosah(dd))
+            # Místní výběr: jen prodejny, které ho na webu uvádějí, a jen v míře naměřené u pivovarů se seznamem prodejen.
+            ma = minipivovary(m["pos"]) if lokal and m["ret"] == "Albert" else 0
+            if ma:
+                for r, k in lokal:
+                    if r == m["ret"] and k in I: E[k]["lokalni"] = ma * dosah_a(d[I[k]])
+            # Pivovar jmenuje přímo tuhle prodejnu. Kdo zveřejňuje seznam a prodejna na něm není, tam spíš nedodává.
+            for k, z in rozvoz.items():
+                if k not in I: continue
+                if m["id"] in z: E[k]["odberatel"] = SILA["prodejna"] * z[m["id"]]
+                elif m["ret"] in seznamy[k]:
+                    for x in ("lokalni", "retez"):
+                        if x in E[k]: E[k][x] *= .25
             if m["ret"] == "Kaufland":
                 pr_ = min(kauf["prodejny"], key=lambda s: km(s[1], m["pos"]))
                 if km(pr_[1], m["pos"]) < 6:

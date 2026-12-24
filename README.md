@@ -17,6 +17,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | Beershop | skutečné počty kusů na prodejnách Praha a Brno | `regal.py` |
 | Sortiment řetězců | co stále vede Billa a Globus, které minipivovary Albert odebírá | `retezce.py` |
 | Weby prodejen Albertu | která prodejna má „Výběr z českých minipivovarů“ | `albert.py` |
+| Weby pivovarů | které konkrétní prodejny řetězců pivovar jmenuje, z toho i měřítko pro ostatní | `rozvoz.py` |
 | Weby hospod | co hospoda uvádí na čepu | `hospody.py`, `weby.py` |
 | Letáky (kupi.cz) | co je v akci ve kterém řetězci a do kdy | `letaky.py` |
 | Kaufland Regionalita | regionální výběr podle prodejny | `data/kaufland.json` |
@@ -24,7 +25,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 
 ## Model
 
-- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Leták, mapa, vlastní pivovar a počet minipivovarů v lednici Albertu jsou zatím předpoklad (`SILA` v `model.py`).
+- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Podíl Albertů, které místní pivovar opravdu zásobuje, se měří na pivovarech se zveřejněným seznamem prodejen (`dosah_albertu`). Leták, mapa, vlastní pivovar a síla přímo jmenované prodejny jsou zatím předpoklad (`SILA` v `model.py`).
 - **Naučený odhad** pro místa bez známé nabídky (`jadro_modelu.py`): rozšířenost značky, obliba v okolí a vzdálenost pivovaru. Součet šancí odpovídá velikosti sortimentu, kterou u neznámého obchodu bereme ze skutečných rozdělení.
 
 Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appka ho ukazuje v „Jak to vím?“:
@@ -35,7 +36,7 @@ Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appk
 4. **Případy z terénu** (`sbirac/zkouska.py`): co se ukázalo jako chyba, nesmí se vrátit.
 5. **Každý den:** předpověď konkrétních piv proti dalšímu sběru, `data/historie.json`.
 
-Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál známe jen u dvou prodejen jedné sítě. Pro supermarkety a hospody zatím měřítko chybí.
+Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál známe jen u dvou prodejen jedné sítě. U Albertu známe seznamy prodejen jen od několika pivovarů a ty se mezi sebou hodně liší. Pro hospody měřítko chybí.
 
 ## Hlášení
 

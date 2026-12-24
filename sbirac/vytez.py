@@ -38,6 +38,10 @@ def seznam():
         k = klic(n); k = STEJNE.get(k, k)
         s = v.get(k)
         v[k] = {"k": k, "n": n, "j": jadro(n) if "ivovar" in n else n, "pos": (s or {}).get("pos") or pos, "web": (s or {}).get("web", ""), "znacka": True}
+    for k, w in nacti("doplnky.json").get("weby", {}).items():
+        if k in v: v[k]["web"] = w
+    for k in (nacti("dukazy.json") or {}).get("cizi", []):       # doménu mezitím převzal někdo cizí
+        if k in v: v[k]["web"] = ""
     return v
 
 
@@ -124,6 +128,16 @@ def _prace(a):
     return web, druh, obchod(web, json.loads(f.read_text()), _V)
 
 
+CIZI_WEB = re.compile(r"(?i)\b(togel|slot|casino|kasino|sázk\w+|judi|porno?|escort|viagra|lottery|domain for sale|doména je na prodej|websupport|parked)\b")
+
+
+def cizi_web(stranky):
+    """Web už nepatří pivovaru: o pivu ani slovo a hazard nebo prodej domény"""
+    if not stranky: return False
+    t = re.sub(r"<[^>]+>", " ", (re.search(r"(?is)<title[^>]*>(.*?)</title>", stranky[0][1]) or [""])[0]) + " " + " ".join(radky(stranky[0][1]))
+    return len(CIZI_WEB.findall(t)) >= 2 and not re.search(r"(?i)pivov|piv[aou]\b|beer|brew", t)
+
+
 def hlavni():
     t0 = time.time(); piv = seznam(); mista = nacti("mista.json", [])
     def soubor(w, d): return CACHE / (hashlib.sha1((d + w).encode()).hexdigest()[:16] + ".json")
@@ -140,14 +154,16 @@ def hlavni():
         if d and m["typ"] != "retez" and not CIZI.search(m["web"]): podle_webu[d].append(m["id"])
         if m["typ"] == "pivoteka" and len(m["n"]) > 9 and bez(m["n"]) not in ("vinoteka pivoteka", "pivovarska prodejna", "pivni sklep"): jmeno[m["n"]].append(m["id"])
         if ", " in m["adr"]: mesta[m["adr"].split(", ")[-1]] += 1
-    dod = {}
+    dod, cizi = {}, []
     for p in piv.values():
         f = p["web"] and soubor(p["web"], "pivovar")
         if f and f.exists():
-            s = json.loads(f.read_text()); vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
+            s = json.loads(f.read_text())
+            if cizi_web(s): cizi.append(p["k"]); print("POZOR: web pivovaru převzal někdo cizí:", p["k"], p["web"]); continue
+            vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
             r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
             if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
-    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp})
+    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
     print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod), "; hospody s pivovary", len(hosp))
     return obch, piva, dod
 

@@ -9,6 +9,11 @@ def hlavni():
     praha = [m for m in alb if km(m["p"], (50.0335, 14.3745)) < 5]
     # Raven z Plzně ukazoval v pražských Albertech 32 %, na místě nebyl. Řetězec bere minipivovary z okolí prodejny.
     assert praha and all(p(m, "raven") < 10 for m in praha), "Raven v pražském Albertu"
+    # Únětický pivovar jmenuje "Albert Praha - Barrandov" přímo na svém webu
+    barr = min(alb, key=lambda m: km(m["p"], (50.0316, 14.3745)))
+    assert p(barr, "uneticky") >= 50, ("Únětice na Barrandově", p(barr, "uneticky"))
+    # Domény, které převzal někdo cizí, se nesmí dostat do odkazů
+    assert not any("albrecht.com" in (x[3] or "") or "vendelin" in (x[3] or "") for x in d["piv"]), "cizí web"
     # Samotná stránka o minipivovarech nesmí stačit na jistý tip a daleký pivovar se nesmí ukázat vůbec
     poz = {i: x[2] for i, x in enumerate(d["piv"])}
     for m in alb:

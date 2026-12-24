@@ -7,7 +7,7 @@ from spolecne import bez, nacti, stahni
 CACHE = Path(__file__).resolve().parent.parent / ".cache"
 OBCHOD = re.compile(r"piv|beer|nabidk|sortiment|sklad|na-?cepu|lahv|plech|produkt|e-?shop|obchod|speci|minipiv|craft|ipa|lezak|stout|sour|category|kategorie")
 HOSPODA = re.compile(r"piv|cep|napoj|listek|beer|tap|menu|nabidk|jidel|drink")
-PIVOVAR = re.compile(r"kde-?(nas|koup|toci|najd|pivo|sezen|dostan|se)|odber|prodejn|distribu|obchod|koupit|partner|e-?shop|nase-?piv|piva|nabidk|sortiment|hospod|restaurac|kam-|kontakt")
+PIVOVAR = re.compile(r"kde-?(nas|koup|toci|najd|pivo|sezen|dostan|se)|odber|prodejn|distribu|obchod|koupit|partner|e-?shop|nase-?piv|piva|nabidk|sortiment|hospod|restaurac|kam-|map[ay]|kontakt")
 NE = re.compile(r"\.(jpe?g|png|gif|pdf|webp|svg|zip|docx?|mp4|ics)$|kosik|cart|login|prihla|registr|obchodni-podm|gdpr|cookie|blog|aktualit|clan(ek|ky)|novink|recept|mailto:|tel:|javascript:|add-to|[?&](do|sort|order|filter|add)", re.I)
 CIZI = re.compile(r"facebook|instagram|google|business\.site|twitter|youtube|tripadvisor|foursquare|firmy\.cz|mapy\.cz|menicka|webnode\.cz/$")
 
@@ -67,8 +67,9 @@ def cile():
             c.setdefault((m["web"], "obchod"), 30 if m["typ"] == "pivoteka" else 8)
     for m in nacti("hospody_web.json", []):
         c.setdefault((m["web"], "hospoda"), 5)
-    for p in nacti("pivovary.json", []):
-        if p["web"] and not p["velky"] and not CIZI.search(p["web"]):
+    from vytez import seznam
+    for p in seznam().values():
+        if p["web"] and not CIZI.search(p["web"]):
             c.setdefault((p["web"], "pivovar"), 8)
     return c
 

@@ -11,7 +11,7 @@ def prodejna(html):
     if "Služby" not in R: return None
     i = R.index("Služby"); j = next((n for n in range(i, len(R)) if R[n] == "Otevírací doba"), i + 15)
     g = re.search(r'"latitude":\s*"?([\d.]+)"?,\s*"longitude":\s*"?([\d.]+)', html)
-    return {"pos": [float(g[1]), float(g[2])] if g else None, "mini": int(any("minipivovar" in x.lower() for x in R[i + 1:j])), "cas": int(time.time())}
+    return {"pos": [float(g[1]), float(g[2])] if g else None, "adr": next((x for x in R if re.search(r"\d{3} ?\d\d [A-ZÁ-Ž]", x)), "")[:90], "mini": int(any("minipivovar" in x.lower() for x in R[i + 1:j])), "cas": int(time.time())}
 
 
 def hlavni(kolik=60):
