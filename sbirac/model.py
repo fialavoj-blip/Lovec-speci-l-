@@ -64,21 +64,26 @@ def zmer(D, R, web_bs):
     return o
 
 
-def denni_zkouska(stara, D, K_nove):
-    """Známka z minula: co jsme u konkrétních piv v obchodech předpověděli a jak to dopadlo při dalším sběru"""
+def denni_zkouska(stara, D, R, K, prodejny):
+    """Známka z minula, jen tam, kde se dá ověřit: regál proti novému regálu, "skladem" proti novému stavu skladu.
+    Piva známá jen ze zmínky na webu se neznámkují, protože jejich přítomnost nemáme čím potvrdit."""
     if not stara or D["cas"] - stara["cas"] < 12 * 3600: return
-    p, y = [], []
+    jm = lambda n, k: bez((k in K and nazev(n, K[k])) or n)
+    reg = {s: {jm(x[0], x[1]) for x in R["piva"] if x[s] > 0} for s in (2, 3)}
+    v = {"regal": [], "sklad": []}
     for m in stara["mista"]:
-        nove = D["piva"].get(m["w"]) if m["t"] != "retez" and m["w"] else None
-        if not nove: continue
-        stav = {bez(z): s for n, k, c, s, *_ in nove if k in K_nove for z in [nazev(n, K_nove[k])] if z}
-        for x in m["x"]:
-            s = stav.get(bez(x[0]), 0)
-            if s is not None: p.append(x[3] / 100); y.append(s)
-    if len(p) < 30: return
-    h = nacti("historie.json", []); den = datetime.date.today().isoformat()
-    h = [x for x in h if x["den"] != den] + [{"den": den, "piv": len(p), "cekano": round(sum(p) / len(p), 3), "skutecnost": round(sum(y) / len(y), 3)}]
-    uloz("historie.json", h[-400:]); print("denní zkouška", h[-1])
+        s = prodejny.get(m["i"])
+        if s:
+            if R["cas"] > stara["cas"]: v["regal"] += [(x[3] / 100, bez(x[0]) in reg[s]) for x in m["x"] if len(x) > 4 and x[4]]
+        elif m["t"] != "retez" and D["piva"].get(m["w"]):
+            nove = {jm(n, k): sk for n, k, c, sk, *_ in D["piva"][m["w"]]}
+            v["sklad"] += [(x[3] / 100, nove.get(bez(x[0])) == 1) for x in m["x"] if x[3] > 80]
+    zaz = {"den": datetime.date.today().isoformat(), "hodin": round((D["cas"] - stara["cas"]) / 3600)}
+    for k, l in v.items():
+        if len(l) >= 30: zaz[k] = [len(l), round(sum(a for a, _ in l) / len(l), 3), round(sum(b for _, b in l) / len(l), 3)]
+    if len(zaz) == 2: return
+    h = [x for x in nacti("historie.json", []) if x["den"] != zaz["den"]] + [zaz]
+    uloz("historie.json", h[-400:]); print("denní zkouška", zaz)
 
 
 def hlavni():
@@ -120,7 +125,7 @@ def hlavni():
     zprava = {"obchodu": N, "pivovaru": len(K), "naslepo": shrnuti(Y, pr), "kalibrace": kalibrace(Y.ravel(), pr.ravel()), "regal": regal,
               "cesta": {"situaci": len(obl["nejblizsi"]), "nejblizsi_pivoteka": round(10 * nej * prevod, 1), "podle_appky": round(10 * prevod, 1)}, "web_na_regal": Z, "vahy": [round(float(x), 3) for x in w]}
     print(json.dumps(zprava, ensure_ascii=False))
-    stara = nacti("app.json"); denni_zkouska(stara, D, piv)
+    stara = nacti("app.json"); denni_zkouska(stara, D, R, piv, reg_id); zprava["denni"] = (nacti("historie.json") or [None])[-1]
 
     e = collections.defaultdict(lambda: collections.defaultdict(dict))   # místo -> pivovar -> zdroj -> p
     for k, d in D["dodavky"].items():

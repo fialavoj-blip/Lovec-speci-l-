@@ -179,7 +179,7 @@ let qT;$("q").oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{const v=e.target.v
 $("detail").addEventListener("toggle",e=>{const g=e.target.dataset.g;if(g)e.target.open?openG.add(g):openG.delete(g)},true);
 const panel=o=>{$("panel").hidden=!o;$("where").setAttribute("aria-expanded",o)};
 // quiet = tiché obnovení při otevření appky: bez hlášek a jen když se člověk opravdu přesunul
-window.gps=(p,e,quiet)=>{if(!quiet){if(!aiming)return;aim(false)}$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
+window.gps=(p,e,quiet)=>{if(!quiet){if(!aiming)return;aim(false)}$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||st.pos&&km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
 $("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("");aim(true);Android.locate()};
 // Zaměřovač při čekání na polohu; ruční výběr čekání ukončí a pozdní odpověď už nic nepřepíše
 let aiming=false;const aim=on=>{aiming=on;$("aim").hidden=!on;if(on)$("aimX").focus({preventScroll:true})};
@@ -194,7 +194,7 @@ window.sharedText=t=>{let q=String(t).replace(/https?:\/\/\S+/g," ").replace(/\s
 const closeHowIf=()=>{if(!$("how").hidden)closeHow()};
 // Povolení upozornění žádáme až po zapnutí přepínače
 window.pushed=(ok,off)=>{st.push=ok;save();say(ok||off?"":"Upozornění jsou v telefonu zakázaná. Povolíš je v Nastavení, Aplikace, Lovec speciálů.");draw()};
-window.hereSet=(ok,off)=>{st.here=ok;save();say(ok||off?"":"Bez polohy „Povolit vždy“ a upozornění si nevšimnu, kde jsi. Změníš to v Nastavení, Aplikace, Lovec speciálů, Oprávnění.");draw()};
+window.hereSet=(ok,off)=>{st.here=ok;const now=ok&&!st.gps;if(now)st.gps=true;save();if(now)Android.refresh();say(ok||off?"":"Bez polohy „Povolit vždy“ a upozornění si nevšimnu, kde jsi. Změníš to v Nastavení, Aplikace, Lovec speciálů, Oprávnění.");draw()};
 function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.dataset;
  if(D.back)back();else if(D.pl)goPlace(PLACES[+D.pl]);else if(D.how)openHow(D.how==="1"?null:D.how);else if(D.open)openItem(D.open);else if(D.more){shown+=30;draw()}else if(D.sty){sty=+D.sty;shown=30;draw()}else if(D.cat)loadShop(D.cat);else if(D.mode){st.mode=+D.mode;shown=30;save();draw()}
  else if(b.id==="send")sendReport();
@@ -214,6 +214,11 @@ $("shelf").innerHTML=[[.55,"lager"],[.75,"sour"],[.9,"ipa"],[.7,"dark"],[.5,"str
 if(!APP){$("loc").hidden=$("loc2").hidden=true;}
 if(WATCH)location.hash==="#here"?here():watch();else{const id=APP&&Android.opened?.();if(id)openItem(id);
  // Pivo z upozornění může být až v čerstvých datech, proto se detail otevře znovu po jejich načtení
- if(st.pos)start().then(()=>{if(id&&!cur)openItem(id)});else draw();if(APP&&st.gps&&!id)Android.refresh();const sh=APP&&Android.shared?.();if(sh&&st.pos)sharedText(sh)}
+ if(st.pos)start().then(()=>{if(id&&!cur)openItem(id)});else draw();
+ // Kdo má zapnuté „Všimni si, kde jsem“, chce i seznam podle skutečné polohy (oprava pro verzi 8.0)
+ if(APP&&st.here&&!st.gps&&!st.fix81){st.gps=st.fix81=true;save()}
+ if(APP&&st.gps&&!id)Android.refresh();
+ // První spuštění: o polohu si řekneme hned, bez klepání. Jen jednou, po odmítnutí už rozhoduje tlačítko.
+ if(APP&&!st.pos&&!st.asked){st.asked=true;save();setTimeout(()=>{if(!st.pos)$("loc").click()},500)}const sh=APP&&Android.shared?.();if(sh&&st.pos)sharedText(sh)}
 // Ne přes requestAnimationFrame: dokud Android drží úvodní obrazovku, stránka se nekreslí a nezavolalo by se
 if(APP&&!WATCH){setTimeout(()=>Android.ready?.(),60);setTimeout(checkVersion,3000)}
