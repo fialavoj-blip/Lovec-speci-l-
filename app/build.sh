@@ -9,4 +9,4 @@ $BT/aapt2 link -o $O/a.apk -I $J --manifest android/AndroidManifest.xml -A www -
 javac -nowarn --release 11 -cp $J -d $O/c $O/gen/cz/lovec/specialu/R.java android/src/cz/lovec/specialu/*.java
 $BT/d8 --release --min-api 26 --lib $J --output $O $(find $O/c -name '*.class')
 (cd $O && zip -q a.apk classes.dex); $BT/zipalign -f 4 $O/a.apk $O/b.apk
-$BT/apksigner sign --ks key.jks --ks-pass file:key.pass --out lovec-specialu-8.1.apk $O/b.apk; $BT/apksigner verify --print-certs lovec-specialu-5.1.apk | head -1; ls -l *.apk
+$BT/apksigner sign --ks key.jks --ks-pass file:key.pass --out lovec-specialu-8.2.apk $O/b.apk; $BT/apksigner verify --print-certs lovec-specialu-5.1.apk | head -1; ls -l *.apk

@@ -83,10 +83,14 @@ const modes=()=>`<div class="seg mode" role="group" aria-label="Co hledáš">${[
 const updated=()=>{const d=Math.round((Date.now()/1000-feed.cas)/86400);return d<1?"dnes":d<2?"včera":`před ${d} dny`};
 const more=(l)=>l.length>shown?`<button class="more" data-more="1">Ukázat další (${l.length-shown})</button>`:"";
 const about=()=>`<button class="peek" data-how="1"><span><b>Jak to vím?</b>Podívej se, odkud beru data, kam pivo doteče a jak jsem dopadl proti skutečnému regálu.</span>${[["lager",.4],["ipa",.65],["strong",.9]].map(([k,p])=>glass(p,k)).join("")}</button>`;
-// Nová verze appky: jednou denně se podívá do verze.json, stažení i instalaci potvrzuje člověk. Android přijme jen APK se stejným podpisem.
+// Nová verze appky: při otevření i návratu, nejvýš jednou za hodinu, se podívá do verze.json, stažení i instalaci potvrzuje člověk. Android přijme jen APK se stejným podpisem.
 const VER_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/verze.json",APK_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/apk/lovec-specialu.apk";
 let ver=read("lovec-ver",{});const newer=()=>APP&&Android.version&&ver.kod>Android.version()&&!(ver.kod===ver.skip&&Date.now()<ver.until);
-async function checkVersion(){if(!APP||!Android.version||Date.now()-(ver.t||0)<DAY)return;try{const v=JSON.parse(await load(VER_URL));if(Number.isInteger(v.kod)){ver={...ver,kod:v.kod,nazev:String(v.nazev||"").slice(0,12),co:String(v.co||"").slice(0,200),t:Date.now()};write("lovec-ver",ver);draw()}}catch(e){}}
+const HOUR=3600000;let verMsg="",verBusy=false;
+async function checkVersion(hand){if(!APP||!Android.version||verBusy||!hand&&Date.now()-(ver.t||0)<HOUR)return;verBusy=true;if(hand){verMsg="Zjišťuji…";draw()}let ok=false;
+ try{const v=JSON.parse(await load(VER_URL));if(Number.isInteger(v.kod)){ok=true;ver={...ver,kod:v.kod,nazev:String(v.nazev||"").slice(0,12),co:String(v.co||"").slice(0,200),t:Date.now()};if(hand)ver.until=0;write("lovec-ver",ver)}}catch(e){}
+ verBusy=false;if(hand)verMsg=!ok?"Nepodařilo se to zjistit. Zkontroluj připojení a zkus to znovu.":newer()?"":"Máš nejnovější verzi.";if(hand||newer())draw()}
+const vVersion=()=>APP&&Android.version?`<span class="lb">Verze appky</span>${update()||`<p class="s" role="status">${verMsg||"Novou verzi hledám při otevření appky."}</p>`}<button class="more" id="verNow" ${verBusy?"disabled":""}>Zkontrolovat novou verzi</button>`:"";
 const update=()=>newer()?`<div class="note upd"><b>Je nová verze ${esc(ver.nazev)}</b><p>${esc(ver.co)}</p><div><a class="cta" href="${APK_URL}">Stáhnout</a><button data-later="1">Později</button></div><p class="s">Po stažení soubor otevři a dej Aktualizovat. Nastavení ti zůstane.</p></div>`:"";
 // Stará data přiznáme rovnou nad seznamem; šance konkrétních piv mezitím klesá sama (aging v core.js)
 const stale=()=>{const d=Math.floor((Date.now()/1000-feed.cas)/86400);return d>=3?`<p class="note" style="margin-top:12px"><b>Data jsou ${d} ${d<5?"dny":"dní"} stará.</b> ${APP?"Připoj se k internetu a otevři appku znovu, novější si stáhnu.":"Novější má appka v Androidu."}</p>`:""};
@@ -108,7 +112,7 @@ function vWatch(){const t=tipNow({});
  <span class="lb">Co tě zajímá</span><div class="chips wrap">${Object.entries(KINDS).map(([k,v])=>`<button data-kind="${k}" aria-pressed="${st.kinds.includes(k)}">${v[0]}</button>`).join("")}</div>
  <span class="lb">Připomenout, až budu poblíž</span>${st.want.length?st.want.map(w=>`<div class="wl"><span><b>${esc(w.n)}</b><br><span class="s">${wantState(w)}</span></span><button data-want="${esc(w.n)}" data-wb="${w.b?"1":""}" aria-label="Zrušit připomenutí ${esc(w.n)}">Zrušit</button></div>`).join(""):`<p class="s">Nic. Zapneš to v detailu piva, nebo pivo pošli z Untappdu přes Sdílet a vyber Lovec speciálů.</p>`}
  <span class="lb">Hlídané pivovary</span>${st.watch.length?`<div class="chips wrap">${st.watch.map(w=>`<button data-un="${esc(w.k)}" aria-pressed="true" aria-label="Přestat hlídat ${esc(w.n)}">${esc(w.n)} ×</button>`).join("")}</div>`:`<p class="s">Zatím žádné. Přidáš je v detailu piva nebo pivovaru.</p>`}
- <span class="lb">Teď by přišlo</span>${t?`<div class="note"><b>${esc(tipText(t)[0])}</b><p>${esc(tipText(t)[1])}</p></div>`:`<p class="s">Nic dost jistého a čerstvého. V takový den mlčím.</p>`}${APP&&st.push?`<button class="more" id="test">Poslat zkušební upozornění</button>`:""}${vReport()}`}
+ <span class="lb">Teď by přišlo</span>${t?`<div class="note"><b>${esc(tipText(t)[0])}</b><p>${esc(tipText(t)[1])}</p></div>`:`<p class="s">Nic dost jistého a čerstvého. V takový den mlčím.</p>`}${APP&&st.push?`<button class="more" id="test">Poslat zkušební upozornění</button>`:""}${vReport()}${vVersion()}`}
 const tipText=o=>[`${o.n}: šance ${ten(o.best.p)}`,`${o.best.name}, ${far(o.best.d)}. ${seen(o.best)[0].toUpperCase()+seen(o.best).slice(1)}${o.best.price?`, ${price(o.best)}`:""}.`];
 
 // Stejný řetězec se stejnou šancí je jedna karta s nejbližší prodejnou, ostatní jsou pod rozkliknutím
@@ -179,16 +183,23 @@ let qT;$("q").oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{const v=e.target.v
 $("detail").addEventListener("toggle",e=>{const g=e.target.dataset.g;if(g)e.target.open?openG.add(g):openG.delete(g)},true);
 const panel=o=>{$("panel").hidden=!o;$("where").setAttribute("aria-expanded",o)};
 // quiet = tiché obnovení při otevření appky: bez hlášek a jen když se člověk opravdu přesunul
-window.gps=(p,e,quiet)=>{if(!quiet){if(!aiming)return;aim(false)}$("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||st.pos&&km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
-$("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("");aim(true);Android.locate()};
+window.gps=(p,e,quiet)=>{
+ // Dokud visí zaměřovač, bere se každá odpověď jako odpověď na něj; tichá bez polohy ho jen nechá čekat dál
+ if(aiming){if(quiet&&!p)return;quiet=false;aim(false)}else if(!quiet)return;
+ $("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||st.pos&&km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
+$("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("");aim(true);try{Android.locate()}catch(e){gps(null,NOLOC,false)}};
 // Zaměřovač při čekání na polohu; ruční výběr čekání ukončí a pozdní odpověď už nic nepřepíše
-let aiming=false;const aim=on=>{aiming=on;$("aim").hidden=!on;if(on)$("aimX").focus({preventScroll:true})};
+// Pojistka: zaměřovač se zavře i bez odpovědi telefonu. Nejdřív minuta na dialog s povolením, od začátku měření 18 s (telefon sám končí po 15 s).
+const NOLOC="Telefon polohu neposlal. Vyber místo ručně, nebo to zkus znovu.",AIMTXT=$("aimT").textContent;let aimT,aimS;
+const watchAim=ms=>{clearTimeout(aimT);aimT=setTimeout(()=>{if(aiming)gps(null,NOLOC,false)},ms)};
+window.locating=()=>{if(!aiming)return;watchAim(18000);clearTimeout(aimS);aimS=setTimeout(()=>{$("aimT").textContent="Trvá to déle než obvykle. Nemusíš čekat, místo jde vybrat i ručně."},6000)};
+let aiming=false;const aim=on=>{aiming=on;clearTimeout(aimT);clearTimeout(aimS);$("aimT").textContent=AIMTXT;if(on)watchAim(60000);$("aim").hidden=!on;if(on)$("aimX").focus({preventScroll:true})};
 $("aimB").innerHTML=["ipa","sour","lager","dark","strong","other","lager","ipa","sour"].map((k,i)=>glass([.8,.6,.9,.7,.95,.5,.65,.85,.75][i],k==="dark"?"#7a4029":k)).join("");
 $("aimX").onclick=()=>{aim(false);$("loc").disabled=$("loc2").disabled=false;const f=$("intro").hidden?"city2":"city";if(f==="city2")panel(true);$(f).focus()};
 $("hw").onclick=()=>openHow();$("where").onclick=()=>{panel($("panel").hidden);if(!$("panel").hidden)$("city2").focus()};$("km").onclick=e=>{const k=e.target.dataset.k;if(k){st.km=+k;save();panel(false);start()}};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){query="";$("q").value="";hits=[];tab=+b.dataset.tab;shown=30;draw();scrollTo(0,0)}};
 // Volá Android při návratu do appky. Kdo si vybral město ručně, tomu ho poloha nepřepíše.
-window.resumed=()=>{if(st.gps&&!busy)Android.refresh()};
+window.resumed=()=>{checkVersion();if(st.gps&&!busy)Android.refresh()};
 // Text sdílený z jiné appky (třeba Untappd): bez odkazů a omáčky ho dáme do hledání
 window.sharedText=t=>{let q=String(t).replace(/https?:\/\/\S+/g," ").replace(/\s+(?:on|via|at)\s+@?untappd\b.*$/i," ").replace(/#\S+|@\S+/g," ");const m=q.match(/["„“”]([^"„“”]{3,80})["„“”]/);q=(m?m[1]:q.replace(/^.*?\b(?:drinking|check out|checked in to|enjoying)\b\s*(?:an?\s+)?/i,"")).replace(/\s+(by|from|od)\s+/i," ").replace(/[()\-–,!]+/g," ").replace(/\s+/g," ").trim().slice(0,80);if(q.length<3)return;cur=null;closeHowIf();tab=0;query=q;$("q").value=q;draw();scrollTo(0,0)};
 const closeHowIf=()=>{if(!$("how").hidden)closeHow()};
@@ -200,6 +211,7 @@ function tap(e){const b=e.target.closest("button");if(!b)return;const D=b.datase
  else if(b.id==="send")sendReport();
  else if(D.kind){st.kinds=st.kinds.includes(D.kind)?st.kinds.filter(k=>k!==D.kind):[...st.kinds,D.kind];save();draw()}
  else if(D.un){st.watch=st.watch.filter(w=>w.k!==D.un);save();draw()}
+ else if(b.id==="verNow")checkVersion(true);
  else if(D.later){ver={...ver,skip:ver.kod,until:Date.now()+3*DAY};write("lovec-ver",ver);draw()}
  else if(D.want)toggleWant(D.want,!!D.wb);
  else if(D.watch){const k=key(D.watch);st.watch=st.watch.some(w=>w.k===k)?st.watch.filter(w=>w.k!==k):[...st.watch,{k,n:D.watch}];save();draw()}

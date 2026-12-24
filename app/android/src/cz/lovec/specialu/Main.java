@@ -49,16 +49,22 @@ volatile boolean ready;final long born=System.currentTimeMillis();WebView w;fina
  @Override protected void onResume(){super.onResume();if(left>0&&System.currentTimeMillis()-left>300000)js("window.resumed&&resumed()");}
  boolean may(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
  void locate(){if(!may()){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);return;}
-  LocationManager m=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;List<String> on=m.getProviders(true);
-  try{for(String p:on){Location l=m.getLastKnownLocation(p);if(l!=null&&(best==null||l.getTime()>best.getTime()))best=l;}
-   if(best!=null&&System.currentTimeMillis()-best.getTime()<120000){send(best);return;}
-   stop();final Location old=best;wait=new LocationListener(){public void onLocationChanged(Location l){stop();send(l);}public void onProviderEnabled(String p){}public void onProviderDisabled(String p){}public void onStatusChanged(String p,int s,Bundle b){}};
-   final LocationListener me=wait;boolean any=false;for(String p:on)if(!p.equals("passive")){m.requestLocationUpdates(p,0,0,me);any=true;}
-   if(!any){stop();fail("Zapni v telefonu polohu, nebo vyber město.");return;}
-   ui.postDelayed(()->{if(wait==me){stop();if(old!=null&&System.currentTimeMillis()-old.getTime()<7200000)send(old);else fail("Polohu se nepodařilo zjistit. Vyber město.");}},20000);
-  }catch(SecurityException e){fail("Bez povolení polohy vyber město.");}}
+  // Každé měření si pamatuje, jestli je tiché, a vždy skončí odpovědí: čerstvá poloha, po 7 s půl hodiny stará, po 15 s dvě hodiny stará, jinak chyba
+  final boolean q=quiet;stop();if(!q)js("window.locating&&locating()");
+  try{LocationManager m=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;List<String> on=m.getProviders(true);
+   for(String p:on)try{Location l=m.getLastKnownLocation(p);if(l!=null&&(best==null||l.getTime()>best.getTime()))best=l;}catch(SecurityException e){}
+   if(best!=null&&age(best)<120000){send(best,q);return;}
+   final Location old=best;final LocationListener me=new LocationListener(){public void onLocationChanged(Location l){if(wait!=this)return;stop();send(l,q);}public void onProviderEnabled(String p){}public void onProviderDisabled(String p){}public void onStatusChanged(String p,int s,Bundle b){}};
+   wait=me;boolean any=false;
+   // S přibližnou polohou některé telefony GPS odmítnou, ostatní zdroje ale fungují dál
+   for(String p:on)if(!p.equals("passive"))try{m.requestLocationUpdates(p,0,0,me);any=true;}catch(SecurityException|IllegalArgumentException e){}
+   if(!any){stop();fail("Zapni v telefonu polohu, nebo vyber město.",q);return;}
+   ui.postDelayed(()->{if(wait==me&&old!=null&&age(old)<1800000){stop();send(old,q);}},7000);
+   ui.postDelayed(()->{if(wait==me){stop();if(old!=null&&age(old)<7200000)send(old,q);else fail("Polohu se nepodařilo zjistit. Vyber město.",q);}},15000);
+  }catch(RuntimeException e){stop();fail("Polohu se nepodařilo zjistit. Vyber město.",q);}}
+ static long age(Location l){return System.currentTimeMillis()-l.getTime();}
  void stop(){if(wait!=null){((LocationManager)getSystemService(LOCATION_SERVICE)).removeUpdates(wait);wait=null;}}
- void send(Location l){js("window.gps(["+l.getLatitude()+","+l.getLongitude()+"],null,"+quiet+")");}
- void fail(String t){js("window.gps(null,"+Net.q(t)+","+quiet+")");}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){if(r>=4&&r<=6){boolean k=r==5?may():g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(k)here0(true);else js("window.hereSet(false)");return;}if(r==2){boolean k=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(k)push0(true);else js("window.pushed(false)");return;}if(may())locate();else fail("Bez povolení polohy vyber město.");}
+ void send(Location l,boolean q){js("window.gps(["+l.getLatitude()+","+l.getLongitude()+"],null,"+q+")");}
+ void fail(String t,boolean q){js("window.gps(null,"+Net.q(t)+","+q+")");}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){if(r>=4&&r<=6){boolean k=r==5?may():g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(k)here0(true);else js("window.hereSet(false)");return;}if(r==2){boolean k=g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED;if(k)push0(true);else js("window.pushed(false)");return;}if(r!=1)return;quiet=false;if(may())locate();else fail("Bez povolení polohy vyber město.",false);}
 }
