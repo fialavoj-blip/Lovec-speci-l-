@@ -76,11 +76,7 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 
 ## Další kroky
 1. Zkontrolovat první noční průchod: kolik e-shopů přibylo, jestli nepřibyly duplicity a jestli „jisté“ dál drží 90 %.
-2. Untappd (nápad uživatele), oficiální cesty bez stahování jejich webu:
-   - osobní RSS kanál (Účet → View your RSS feed): kdyby existoval, appka by sama poznala „tohle jsem měl a kde“; adresa kanálu je soukromá, zůstala by jen v telefonu;
-   - export historie (jen Untappd Insider, CSV/JSON): jednorázový import, chuťový profil a štítek „už jsi měl“;
-   - API nové žádosti podle posledních zpráv nepřijímá.
-   Čeká se na informaci, co z toho tester má.
+2. Untappd: **odloženo.** Osobní RSS kanál už v nastavení účtu není (ověřeno na běžném účtu 26. 12. 2026), API nové žádosti podle posledních zpráv nepřijímá, stahování webu zakazují podmínky. Zbývá jen export historie (placený Insider, CSV/JSON) jako jednorázový import. Stavět, až když ho tester opravdu bude mít. Mezitím funguje odkaz „Najít na Untappd“ a sdílení piva do Lovce.
 3. Vyhodnotit hlášení testera po dvou týdnech. Do té doby neměnit čísla kvůli jednotlivým hlášením.
 
 ## Nápady na potom
