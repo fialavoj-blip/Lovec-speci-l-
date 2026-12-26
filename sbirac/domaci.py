@@ -1,5 +1,5 @@
 """Co pivovar píše sám o sobě: která piva vaří, co má na čepu nebo skladem a kdy má otevřeno."""
-import collections, json, re
+import collections, datetime, json, re
 from spolecne import bez
 from kanon import rozeber, uprav
 from vytez import CENA, NENI, SKLAD, cisti, objem, radky
@@ -150,3 +150,23 @@ def spor(a, b):
     """Dva zdroje si o otevírací době odporují: společná je méně než polovina kratší z nich"""
     x, y = mrizka(a), mrizka(b)
     return bool(x and y) and len(x & y) < .5 * min(len(x), len(y))
+
+
+MESICE = ["led", "únor", "břez", "dub", "květ", "červn|červen", "červenc", "srp", "září", "říj", "listop", "prosin"]
+
+
+def cerstvy(stranky, dnes=None):
+    """Doložená aktivita za poslední rok: datum v textu, letošní rok ve větě (ne v patičce ©), nebo datum změny stránky či obrázku"""
+    dnes = dnes or datetime.date.today(); od = dnes - datetime.timedelta(days=365); do = dnes + datetime.timedelta(days=240)
+    T = "\n".join("\n".join(radky(h)) for _, h in stranky)
+    for d, m, r in re.findall(r"\b(\d{1,2})\. ?(\d{1,2})\. ?(20\d\d)\b", T):
+        try:
+            if od <= datetime.date(int(r), int(m), int(d)) <= do: return True
+        except ValueError: pass
+    for m, r in re.findall(r"(?i)\b(leden|ledna|únor|února|březen|března|duben|dubna|květen|května|červen|června|červenec|července|srpen|srpna|září|říjen|října|listopad|listopadu|prosinec|prosince)\s+(20\d\d)\b", T):
+        i = next((i for i, x in enumerate(MESICE) if re.match(x, m.lower())), None)
+        if i is not None and od <= datetime.date(int(r), i + 1, 15) <= do: return True
+    rok = str(dnes.year) if dnes.month > 2 else rf"(?:{dnes.year}|{dnes.year - 1})"
+    if any(re.search(rf"\b{rok}\b", x) and not re.search(r"(?i)©|\(c\)|copyright|práva|created|webdesign|\bby\b", x) for x in T.split("\n")): return True
+    mez = f"{od.year}{od.month:02d}"
+    return any(mez <= a + b <= f"{do.year}{do.month:02d}" for _, h in stranky for a, b in re.findall(r"(?:dateModified|modified_time|lastmod|uploads)[^0-9]{0,20}(20\d\d)[-/](\d\d)", h))

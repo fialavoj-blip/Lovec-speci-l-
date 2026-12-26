@@ -16,7 +16,7 @@ from pamet import DEN, je_jisty, nove, pravdepodobnost
 from vytez import STEJNE, seznam
 
 # Síla důkazů. Web a odběratele měříme při každém sběru (zmer, sila_odberatel), dosah regionálních piv v řetězcích také (dosah_kauflandu); ostatní je předpoklad.
-SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .8, "doma_otevreno": .92, "doma_nejiste": .5, "sortiment": .5, "z_regionu": .5, "cep": .55, "prodejna": .7}
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .8, "doma_otevreno": .92, "doma_doba": .85, "doma_nejiste": .5, "sortiment": .5, "z_regionu": .5, "cep": .55, "prodejna": .7}
 KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10, "sortiment": 11, "cep": 12, "lokalni": 13}
 VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 
@@ -305,11 +305,12 @@ def hlavni():
     sv = nacti("svaz.json") or {}
     clenove = {STEJNE.get(k, k) for k in sv.get("v_mape", [])} | {STEJNE.get(klic(c["n"]), klic(c["n"])) for c in sv.get("chybi", [])}   # členství ve svazu je také doklad
     zive = set(D.get("zive", [])) | clenove & set(piv); doby = D.get("doby", {}) | {"p-" + p["k"]: p["oh"] for p in nacti("pivovary.json", []) if p.get("oh") and "p-" + p["k"] not in D.get("doby", {})}
-    # Jistý cíl je jen pivovar, který žije a má známou otevírací dobu, tedy výčep nebo prodejnu pro lidi z ulice
+    # Jistý cíl je jen pivovar s otevírací dobou (výčep nebo prodejna pro lidi z ulice) a doloženou aktivitou za poslední rok
     from domaci import spor
+    cerstve = set(D.get("cerstve", [])) | clenove
     mapa_oh = {"p-" + p["k"]: p["oh"] for p in nacti("pivovary.json", []) if p.get("oh")}
     sporne = {k for k, o in D.get("doby", {}).items() if k in mapa_oh and spor(o, mapa_oh[k])}
-    doma = lambda k: SILA["doma_nejiste"] if k not in zive and len(zive) >= 150 else SILA["doma_otevreno"] if "p-" + k in doby and "p-" + k not in sporne else SILA["doma"]
+    doma = lambda k: SILA["doma_nejiste"] if k not in zive and len(zive) >= 150 else (SILA["doma_otevreno"] if k in cerstve else SILA["doma_doba"]) if "p-" + k in doby and "p-" + k not in sporne else SILA["doma"]
     def doma_piva(k):
         """Konkrétní piva z webu pivovaru. Naráz jich bývá k mání asi šest z nabídky, deset z výčepního lístku; tenhle podíl je předpoklad"""
         L = [x for x in D.get("vari", {}).get(k, []) if x[1]]; pocet = collections.Counter(x[1] for x in L); o = []
