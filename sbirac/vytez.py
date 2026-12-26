@@ -133,8 +133,9 @@ _V = None
 def _start():
     global _V; _V = vzory(seznam())
 def _prace(a):
-    (web, druh), f = a
-    return web, druh, obchod(web, json.loads(f.read_text()), _V)
+    from domaci import oteviracka
+    (web, druh), f = a; s = json.loads(f.read_text())
+    return web, druh, obchod(web, s, _V), oteviracka(s) if druh == "obchod" else None
 
 
 CIZI_WEB = re.compile(r"(?i)\b(togel|slot|casino|kasino|sázk\w+|judi|porno?|escort|viagra|lottery|domain for sale|doména je na prodej|websupport|parked)\b")
@@ -156,29 +157,34 @@ def hlavni():
     t0 = time.time(); piv = seznam(); mista = nacti("mista.json", [])
     def soubor(w, d): return CACHE / (hashlib.sha1((d + w).encode()).hexdigest()[:16] + ".json")
     C = [(k, soubor(*k)) for k in cile() if soubor(*k).exists()]
-    obch, piva, hosp = {}, {}, {}
+    obch, piva, hosp, doby = {}, {}, {}, {}
     with cf.ProcessPoolExecutor(4, initializer=_start) as ex:
-        for w, d, (c, p) in ex.map(_prace, [x for x in C if x[0][1] != "pivovar"], chunksize=8):
+        for w, d, (c, p), oh in ex.map(_prace, [x for x in C if x[0][1] != "pivovar"], chunksize=8):
             if d == "hospoda":
                 if c and len(c) <= 30: hosp[w] = [dict(c), [x for x in p if x[3] != 0]]
-            else: obch[w] = dict(c); piva[w] = p
+            else:
+                obch[w] = dict(c); piva[w] = p
+                if oh: doby[w] = oh
     podle_webu = collections.defaultdict(list); jmeno = collections.defaultdict(list); mesta = collections.Counter()
     for m in mista:
         d = urllib.parse.urlsplit(m["web"]).netloc.removeprefix("www.")
         if d and m["typ"] != "retez" and not CIZI.search(m["web"]): podle_webu[d].append(m["id"])
         if m["typ"] == "pivoteka" and len(m["n"]) > 9 and bez(m["n"]) not in ("vinoteka pivoteka", "pivovarska prodejna", "pivni sklep"): jmeno[m["n"]].append(m["id"])
         if ", " in m["adr"]: mesta[m["adr"].split(", ")[-1]] += 1
-    dod, cizi, zive = {}, [], []
+    from domaci import oteviracka, piva as domaci_piva
+    dod, cizi, zive, vari = {}, [], [], {}
     for p in piv.values():
         f = p["web"] and soubor(p["web"], "pivovar")
         if f and f.exists():
             s = json.loads(f.read_text())
             if cizi_web(s): cizi.append(p["k"]); print("POZOR: web pivovaru převzal někdo cizí:", p["k"], p["web"]); continue
             if zije(s): zive.append(p["k"])
+            if x := domaci_piva(s, p): vari[p["k"]] = x
+            if x := oteviracka(s): doby["p-" + p["k"]] = x
             vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
             r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
             if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
-    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
+    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "vari": vari, "doby": doby, "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
     print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod), "; hospody s pivovary", len(hosp))
     return obch, piva, dod
 

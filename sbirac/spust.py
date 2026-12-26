@@ -6,5 +6,5 @@ kroky = (["osm.py", "svaz.py", "hospody.py"] if datetime.date.today().weekday() 
 for k in kroky:
     r = subprocess.run([sys.executable, Z / k])
     if r.returncode: print("POZOR:", k, "selhal, zůstávají stará data", flush=True)
-for k in ("vytez.py", "rozvoz.py", "model.py", "zkouska.py"):
+for k in ("vytez.py", "pamet.py", "rozvoz.py", "model.py", "zkouska.py"):
     subprocess.run([sys.executable, Z / k], check=True)
