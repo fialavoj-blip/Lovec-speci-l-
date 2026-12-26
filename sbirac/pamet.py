@@ -1,7 +1,8 @@
 """Paměť sběrače: jak spolehlivý je který zdroj a co je kde nové.
 
 Spolehlivost: pivo, které obchod vedl jako skladem (nebo stálo na regálu), hledáme při dalším denním sběru znovu. Podíl nalezených
-je dolní odhad toho, jak často ho tam člověk během dne opravdu najde. "Skoro jistě" smí appka říct jen u zdroje, který doloží 90 %.
+je dolní odhad toho, jak často ho tam člověk během dne opravdu najde. Platí to jen u obchodu, který prokazatelně značí i vyprodané
+(M["rozlisuje"]); kdo to nedělá, má "skladem" u všeho a výdrž nic nedokazuje. "Skoro jistě" smí appka říct jen u zdroje, který doloží 90 %.
 Novinka: pivo, které v obchodě při předchozích sběrech nebylo, a to ani pod jiným zápisem."""
 import collections, datetime, json, sys, time
 from kanon import rozeber, totez
@@ -19,12 +20,16 @@ def pravdepodobnost(nk):
 def je_jisty(nk): return bool(nk) and nk[0] >= NEJMENE and pravdepodobnost(nk) >= PRAH
 
 
+def jisty_obchod(M, w): return je_jisty(M["sklad"].get(w)) and M.get("rozlisuje", {}).get(w, 0) >= 3
+
+
 def pridej(M, D, R, jmena):
     """Zapíše jeden sběr do paměti M. -> záznam do historie, nebo None, když od minula neuplynul aspoň den bez pár hodin"""
     dnes, zaz = DEN(D["cas"]), None
     sklad = {w: sorted({bez(x[0]) for x in p if x[3] == 1}) for w, p in D["piva"].items()}
     zminky = {w: sorted({bez(x[0]) for x in p if x[3] != 0}) for w, p in D["piva"].items()}
     regal = {x[5]: [x[2], x[3]] for x in (R or {"piva": []})["piva"]}
+    for w, n in D.get("rozlisuje", {}).items(): M.setdefault("rozlisuje", {})[w] = max(n, M["rozlisuje"].get(w, 0) if "rozlisuje" in M else 0)
     m = M.get("minule")
     if m and D["cas"] - m["cas"] >= 18 * 3600:
         c = collections.defaultdict(lambda: [0, 0, 0.0]); sp, rg, zm = M["sklad"], M["regal"], M["zminky"]
@@ -33,7 +38,7 @@ def pridej(M, D, R, jmena):
         def zapis(t, klic, n, k, druh):
             if not n: return
             p = pravdepodobnost(t.get(klic)); c[druh][0] += n; c[druh][1] += k; c[druh][2] += n * p
-            if je_jisty(t.get(klic)): c["jiste"][0] += n; c["jiste"][1] += k; c["jiste"][2] += n * p
+            if jisty_obchod(M, klic) if druh == "sklad" else je_jisty(t.get(klic)): c["jiste"][0] += n; c["jiste"][1] += k; c["jiste"][2] += n * p
             a = t.get(klic, [0, 0]); t[klic] = [round(a[0] + n, 2), round(a[1] + k, 2)]
         for w, L in m["sklad"].items():
             if w in sklad and zminky.get(w): z = set(sklad[w]); zapis(sp, w, len(L), sum(n in z for n in L), "sklad")
@@ -71,7 +76,7 @@ def nove(M, w, n, dnes, okno=7):
     return q[0] if q and q[0] > v["od"] and q[0] > M["pivovary"].get(q[2], q[0]) and dnes - q[0] <= okno else 0
 
 
-prazdna = lambda: {"sklad": {}, "regal": {}, "zminky": {}, "videno": {}, "pivovary": {}, "minule": None}
+prazdna = lambda: {"sklad": {}, "regal": {}, "zminky": {}, "videno": {}, "pivovary": {}, "rozlisuje": {}, "minule": None}
 
 
 def hlavni():
@@ -81,7 +86,7 @@ def hlavni():
     if z:
         h = [x for x in nacti("historie.json", []) if x["den"] != z["den"]] + [z]; uloz("historie.json", h[-400:]); print("denní zkouška", z)
     uloz("pamet.json", M); d = DEN(D["cas"])
-    print("jisté obchody:", sum(je_jisty(x) for x in M["sklad"].values()), "z", len(M["sklad"]), "| nejistí:", {w[:40]: round(pravdepodobnost(x), 2) for w, x in M["sklad"].items() if not je_jisty(x)},
+    print("jisté obchody:", sum(jisty_obchod(M, w) for w in M["sklad"]), "z", len(M["sklad"]), "| nejistí:", {w[:40]: round(pravdepodobnost(x), 2) for w, x in M["sklad"].items() if not jisty_obchod(M, w)},
           "| regál:", {q: round(pravdepodobnost(x), 2) for q, x in sorted(M["regal"].items())}, "| novinek za týden:", sum(bool(nove(M, w, n, d)) for w, v in M["videno"].items() for n in v["piva"]))
 
 
