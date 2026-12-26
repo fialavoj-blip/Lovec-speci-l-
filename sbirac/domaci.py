@@ -74,28 +74,79 @@ def z_jsonld(h):
     return None
 
 
+VYCEP = re.compile(r"(?i)restaurac|pivnic|hospod|hostin|výčep|nálevn|\bbar\b|\bpub\b|taproom|šenk")
+JINE = re.compile(r"(?i)prohlídk|exkurz|recepc|wellness|lázn|koupel|sauna|e-?shop|kancelář|sekretari|volejte|objednáv|rozvoz|infolin|infocentr|muze|zámek|kuchyn|pekárn|kavárn|cukrárn|snídan|menu|velikono|vánoc|silvestr|\b24\. ?12|prázdnin|leden|únor|březen|duben|květen|červen|srpen|září|říjen|listopad|prosinec|sezón")
+KAZDY = re.compile(rf"(?i)(?:každý den|denně|nonstop každý den)\s*:?\s*(?:od\s*)?{CAS}|{CAS}\s*(?:hod\w*\.?\s*)?(?:každý den|denně)")
+
+
+def rozvrhy(text):
+    """Všechny týdenní rozvrhy v textu: [(zápis, kontext před ním, má vlastní nadpis)]"""
+    text = re.sub(rf"(?i)\b({DEN})\s*:?\s*\n+\s*(?=(?:od )?\d|zav)", r"\1 ", text); o, W, zac, kon = [], {}, 0, -999
+    def uloz_():
+        if len(W) >= 4 and any(v != "off" for v in W.values()): o.append((sloz(W | {d: "off" for d in KOD if d not in W}), text[max(0, zac - 160):zac]))
+    for m in RAD.finditer(text):
+        a, b = den(m[1]), den(m[2]) if m[2] else None
+        if not a: continue
+        if m[7]: v = "off"
+        else:
+            x, y = int(m[3]), int(m[5])
+            if x > 24 or y > 24 or x == y or int(m[4] or 0) > 59 or int(m[6] or 0) > 59: continue
+            v = f"{x:02d}:{m[4] or '00'}-{y:02d}:{m[6] or '00'}"
+        spoj = m[0][len(m[1]):m[0].find(m[2], len(m[1]))] if b else ""
+        L = [a] if not b else [a, b] if re.search(r"(?i),|\+|\ba\b", spoj) else [KOD[(KOD.index(a) + q) % 7] for q in range((KOD.index(b) - KOD.index(a)) % 7 + 1)]
+        if m.start() - kon > 90 or any(d in W for d in L): uloz_(); W, zac = {}, m.start()
+        for d in L: W.setdefault(d, v)
+        kon = m.end()
+    uloz_()
+    for m in KAZDY.finditer(text):
+        g = [q for q in m.groups()]; g = g[:4] if g[0] else g[4:8]
+        if g[0] and int(g[0]) <= 24 and int(g[2]) <= 24 and g[0] != g[2]: o.append((f"Mo-Su {int(g[0]):02d}:{g[1] or '00'}-{int(g[2]):02d}:{g[3] or '00'}", text[max(0, m.start() - 160):m.start()]))
+    return o
+
+
 def oteviracka(stranky):
-    """Otevírací doba z webu; None, když není jednoznačná (víc různých rozvrhů, třeba restaurace a prodejna)"""
+    """Otevírací doba výčepu z webu. Web často uvádí víc rozvrhů (výčep, prodejna, prohlídky); bereme ten u výčepu, jinak jediný možný"""
     for _, h in stranky:
         z = z_jsonld(h)
         if z: return z
-    nalez = collections.Counter()
+    body = collections.Counter(); stran = collections.defaultdict(set)
     for u, h in stranky:
-        R = radky(h)
-        for i, r in enumerate(R):
-            if not re.search(r"(?i)otev[íi]rac|otevřeno|provozní doba|opening", r): continue
-            W, t = {}, "\n".join(R[i:i + 22]); t = re.sub(rf"(?i)\b({DEN})\s*:?\s*\n+\s*(?=\d|zav)", r"\1 ", t)
-            for m in RAD.finditer(t):
-                a, b = den(m[1]), den(m[2]) if m[2] else None
-                if not a: continue
-                if m[7]: v = "off"
-                else:
-                    x, y = int(m[3]), int(m[5])
-                    if x > 24 or y > 24 or x == y or int(m[4] or 0) > 59 or int(m[6] or 0) > 59: continue
-                    v = f"{x:02d}:{m[4] or '00'}-{y:02d}:{m[6] or '00'}"
-                L = [a] if not b else [KOD[(KOD.index(a) + q) % 7] for q in range((KOD.index(b) - KOD.index(a)) % 7 + 1)] if not re.search(r"(?i),|\+|\ba\b", m[0][len(m[1]):m[0].find(m[2], len(m[1]))]) else [a, b]
-                for d in L: W.setdefault(d, v)
-            if len(W) >= 4 and any(v != "off" for v in W.values()):
-                for d in KOD: W.setdefault(d, "off")
-                nalez[sloz(W)] += 1
-    return next(iter(nalez)) if len(nalez) == 1 else None
+        for z, k in rozvrhy("\n".join(radky(h))):
+            blizko = k[-70:]
+            if JINE.search(blizko) and not VYCEP.search(blizko): continue
+            stran[z].add(u); body[z] = max(body[z], (3 if VYCEP.search(blizko) else 0) + (2 if re.search(r"(?i)otev[íi]rac|otevřeno|provozní", k) else 0) + 1)
+    if not body: return None
+    for z in body: body[z] += min(2, len(stran[z]) - 1)
+    L = body.most_common(2)
+    return L[0][0] if len(L) == 1 or L[0][1] > L[1][1] else None
+
+
+def mrizka(oh):
+    """Půlhodiny v týdnu, kdy je otevřeno; None, když zápisu nerozumíme"""
+    if oh.strip() == "24/7": return set(range(336))
+    W = {}
+    for r in re.split(r";|(?<=\d\d:\d\d),\s*(?=[A-Z])", oh):
+        r = r.strip()
+        if not r or r.startswith(("PH", "SH")): continue
+        m = re.fullmatch(r"((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)*)(off|closed|\d\d?:\d\d-\d\d?:\d\d(?:\s*,\s*\d\d?:\d\d-\d\d?:\d\d)*)", r)
+        if not m: return None
+        dny = set() if m[1].strip() else set(range(7))
+        for d in filter(None, (x.strip() for x in m[1].split(","))):
+            a, _, b = d.partition("-")
+            if a not in KOD: continue
+            i = KOD.index(a); j = KOD.index(b) if b else i
+            dny |= {(i + q) % 7 for q in range((j - i) % 7 + 1)}
+        for d in dny: W[d] = [] if m[2][0] in "oc" else re.findall(r"(\d\d?):(\d\d)-(\d\d?):(\d\d)", m[2])
+    o = set()
+    for d, T in W.items():
+        for a, b, c, e in T:
+            x, y = int(a) * 60 + int(b), int(c) * 60 + int(e)
+            if y <= x: y += 1440
+            o |= {(d * 48 + t // 30) % 336 for t in range(x, y, 30)}
+    return o
+
+
+def spor(a, b):
+    """Dva zdroje si o otevírací době odporují: společná je méně než polovina kratší z nich"""
+    x, y = mrizka(a), mrizka(b)
+    return bool(x and y) and len(x & y) < .5 * min(len(x), len(y))

@@ -306,7 +306,10 @@ def hlavni():
     clenove = {STEJNE.get(k, k) for k in sv.get("v_mape", [])} | {STEJNE.get(klic(c["n"]), klic(c["n"])) for c in sv.get("chybi", [])}   # členství ve svazu je také doklad
     zive = set(D.get("zive", [])) | clenove & set(piv); doby = D.get("doby", {}) | {"p-" + p["k"]: p["oh"] for p in nacti("pivovary.json", []) if p.get("oh") and "p-" + p["k"] not in D.get("doby", {})}
     # Jistý cíl je jen pivovar, který žije a má známou otevírací dobu, tedy výčep nebo prodejnu pro lidi z ulice
-    doma = lambda k: SILA["doma_nejiste"] if k not in zive and len(zive) >= 150 else SILA["doma_otevreno"] if "p-" + k in doby else SILA["doma"]
+    from domaci import spor
+    mapa_oh = {"p-" + p["k"]: p["oh"] for p in nacti("pivovary.json", []) if p.get("oh")}
+    sporne = {k for k, o in D.get("doby", {}).items() if k in mapa_oh and spor(o, mapa_oh[k])}
+    doma = lambda k: SILA["doma_nejiste"] if k not in zive and len(zive) >= 150 else SILA["doma_otevreno"] if "p-" + k in doby and "p-" + k not in sporne else SILA["doma"]
     def doma_piva(k):
         """Konkrétní piva z webu pivovaru. Naráz jich bývá k mání asi šest z nabídky, deset z výčepního lístku; tenhle podíl je předpoklad"""
         L = [x for x in D.get("vari", {}).get(k, []) if x[1]]; pocet = collections.Counter(x[1] for x in L); o = []
@@ -315,6 +318,7 @@ def hlavni():
             z = nazev(n, piv[k])
             if z and q >= .15: o.append([z, I[k], c if 15 <= c <= 400 else 0, round(q * 100), 0, ob])
         return sorted(o, key=lambda x: -x[3])[:30]
+    zprava["pivovary_doba"] = [sum("p-" + k in doby for k in zive), len(sporne)]
     zprava["pivovary_overene"] = [sum(k in zive for k in piv), len(piv)]
     for k, v in piv.items():
         if v.get("web") is not None and v["pos"] and not (v.get("znacka") and not v["web"]):
