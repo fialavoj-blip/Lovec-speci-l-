@@ -36,7 +36,7 @@ def odkazy(zaklad, h, vzor):
 def projdi(web, druh, limit):
     """Vrátí seznam [adresa, html] nejslibnějších stránek jednoho webu."""
     f = CACHE / (hashlib.sha1((druh + web).encode()).hexdigest()[:16] + ".json")
-    if f.exists() and time.time() - f.stat().st_mtime < (.8 if web in SKLAD else 8 if druh == "hospoda" else 5) * 86400:
+    if f.exists() and time.time() - f.stat().st_mtime < (.15 if web in SKLAD else 8 if druh == "hospoda" else 5) * 86400:
         return json.loads(f.read_text())
     vzor, konec = {"pivovar": PIVOVAR, "hospoda": HOSPODA}.get(druh, OBCHOD), time.time() + (110 if limit > 14 else 60 if druh != "hospoda" else 35)
     r = stahni(web)
@@ -76,6 +76,7 @@ def cile():
 
 if __name__ == "__main__":
     c, t = cile(), time.time()
+    if "--sklad" in sys.argv: c = {k: v for k, v in c.items() if k[0] in SKLAD}      # odpolední sběr: jen obchody, které značí sklad
     print(len(c), "webů")
     ok = n = 0
     with cf.ThreadPoolExecutor(64) as ex:
