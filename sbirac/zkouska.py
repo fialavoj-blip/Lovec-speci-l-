@@ -17,7 +17,9 @@ def hlavni():
     assert "p-zvikov" in jm and "p-pisecky-hradebni" not in jm, "pivovary u Písku"
     pisek = [m for m in alb if km(m["p"], (49.31, 14.15)) < 6]
     assert pisek and any(p(m, "obora") >= 15 for m in pisek), "Obora v Písku"
-    assert len(jm) > 420, ("málo pivovarů", len(jm))
+    ov = {m["i"]: m["b"][0][1] for m in d["mista"] if m["t"] == "pivovar"}
+    assert ov["p-zvikov"] > 80 and "p-brevnovsky-benedict" in jm and any("zelivsk" in i for i in jm), "známé pivovary"
+    assert len(jm) > 480, ("málo pivovarů", len(jm))
     # Domény, které převzal někdo cizí, se nesmí dostat do odkazů
     assert not any("albrecht.com" in (x[3] or "") or "vendelin" in (x[3] or "") for x in d["piv"]), "cizí web"
     # Samotná stránka o minipivovarech nesmí stačit na jistý tip a daleký pivovar se nesmí ukázat vůbec

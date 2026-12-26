@@ -22,7 +22,7 @@ def objem(*texty):
 CENA = re.compile(r"(\d{2,4})(?:[.,]\d{2}|,-)?\s*(?:Kč|CZK)")
 
 
-STEJNE = {"kamenice": "kamenice-nad-lipou", "saxenberg": "saxenberg", "knizeci": "knizeci-pivovar-plasy", "broumov": "opat", "bohemia": "regent", "nachod": "primator", "konicek-vojkovice": "konicek", "hostivar-1": "hostivar", "hostivar-h2": "hostivar", "beskydsky-pivovarek": "beskydsky", "obora-malsice": "obora"}
+STEJNE = {"brevnovsky-klasterni-pivovar-svateho-vojtecha": "brevnovsky-benedict", "kamenice": "kamenice-nad-lipou", "saxenberg": "saxenberg", "knizeci": "knizeci-pivovar-plasy", "broumov": "opat", "bohemia": "regent", "nachod": "primator", "konicek-vojkovice": "konicek", "hostivar-1": "hostivar", "hostivar-h2": "hostivar", "beskydsky-pivovarek": "beskydsky", "obora-malsice": "obora"}
 VYRAD = {"malt", "restaurant", "automat-matuska", "louka-", "kobyla", "sladovna", "lazne", "hotel", "burgr-s-fresh-burger-bistro"}
 
 
@@ -32,7 +32,7 @@ vzdalenost = lambda a, b: 111.2 * ((a[0] - b[0]) ** 2 + ((a[1] - b[1]) * .645) *
 def seznam():
     v = {}
     for p in nacti("pivovary.json", []):
-        if p["velky"] or p["k"] in VYRAD: continue
+        if p["velky"] and "klastern" not in bez(p["n"]) or p["k"] in VYRAD: continue
         k = STEJNE.get(p["k"], re.sub(r"-[nwr]\d{6,}$", "", p["k"]))
         if k != p["k"] and k in v: continue
         p = p | {"k": k}
@@ -147,6 +147,11 @@ def cizi_web(stranky):
     return len(CIZI_WEB.findall(t)) >= 2 and not re.search(r"(?i)pivov|piv[aou]\b|beer|brew", t)
 
 
+def zije(stranky):
+    """Web pivovaru se podařilo načíst a mluví o pivu: nejlepší dostupný doklad, že pivovar funguje"""
+    return len(re.findall(r"(?i)pivov|piv[aou]\b|beer|brew", " ".join(" ".join(radky(h)) for _, h in stranky[:4]))) >= 3
+
+
 def hlavni():
     t0 = time.time(); piv = seznam(); mista = nacti("mista.json", [])
     def soubor(w, d): return CACHE / (hashlib.sha1((d + w).encode()).hexdigest()[:16] + ".json")
@@ -163,16 +168,17 @@ def hlavni():
         if d and m["typ"] != "retez" and not CIZI.search(m["web"]): podle_webu[d].append(m["id"])
         if m["typ"] == "pivoteka" and len(m["n"]) > 9 and bez(m["n"]) not in ("vinoteka pivoteka", "pivovarska prodejna", "pivni sklep"): jmeno[m["n"]].append(m["id"])
         if ", " in m["adr"]: mesta[m["adr"].split(", ")[-1]] += 1
-    dod, cizi = {}, []
+    dod, cizi, zive = {}, [], []
     for p in piv.values():
         f = p["web"] and soubor(p["web"], "pivovar")
         if f and f.exists():
             s = json.loads(f.read_text())
             if cizi_web(s): cizi.append(p["k"]); print("POZOR: web pivovaru převzal někdo cizí:", p["k"], p["web"]); continue
+            if zije(s): zive.append(p["k"])
             vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
             r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
             if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
-    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
+    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
     print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod), "; hospody s pivovary", len(hosp))
     return obch, piva, dod
 

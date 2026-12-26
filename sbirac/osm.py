@@ -22,7 +22,7 @@ def dotaz(q, vystup="center tags"):
 
 km = lambda a, b: 12742 * math.asin(math.sqrt(math.sin(math.radians(b[0] - a[0]) / 2) ** 2 + math.cos(math.radians(a[0])) * math.cos(math.radians(b[0])) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2))
 RET = {"kaufland": "Kaufland", "globus": "Globus", "lidl": "Lidl", "albert": "Albert", "tesco": "Tesco", "billa": "Billa", "penny": "Penny", "makro": "Makro", "norma": "Norma", "hruska": "Hruška", "coop": "COOP"}
-VELKE = "plzensky prazdroj|pilsner|gambrinus|radegast|kozel|velke popovice|staropramen|krusovice|budvar|starobrno|branik|ostravar|bernard|svijany|cerna hora|holba|zubr|litovel|protivin|platan|jihlava jezek|rychtar|klaster|breznice|zlatopramen|heineken|budejovicky mestansky|samson|samson"
+VELKE = "plzensky prazdroj|pilsner|gambrinus|radegast|kozel|velke popovice|staropramen|krusovice|budvar|starobrno|branik|ostravar|bernard|svijany|cerna hora|holba|zubr|litovel|protivin|platan|jihlava jezek|rychtar|pivovar klaster|breznice|zlatopramen|heineken|budejovicky mestansky|samson|samson"
 
 
 def misto(e):

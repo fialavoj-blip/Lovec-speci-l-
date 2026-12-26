@@ -552,9 +552,83 @@
   "zichovec": "https://www.pivovarzichovec.cz/",
   "hostivar": "https://pivovar-hostivar.cz/",
   "ferdinand": "https://www.pivovarferdinand.cz/",
-  "zvikov": "https://www.pivovar-zvikov.cz/"
+  "zvikov": "https://www.pivovar-zvikov.cz/",
+  "zelivsky": "https://www.pivovarzeliv.com/",
+  "beskydsky": "https://beskydskypivovarek.cz/",
+  "clock-fenetra": "https://www.pivovarclock.cz/",
+  "ctyri-lipy": "https://www.pivovar-liban.cz",
+  "dedkuv-mlyn": "http://www.dedkuv-mlyn.cz/cz/",
+  "domazlice": "https://www.pivovardomazlice.cz/",
+  "efi": "https://www.efipivovar.cz/",
+  "energon": "https://www.novyrybnik.com/",
+  "herman": "https://pivovarherman.cz/",
+  "hermanicky": "https://www.hermanicky-pivovar.cz/",
+  "horac": "https://www.pivovarhorac.cz/",
+  "jilovice": "https://pivovarjilovice.cz/",
+  "karasek": "https://www.karasekastulpner.cz/",
+  "keras": "https://pivovar-keras-bechyne.webnode.cz/",
+  "knezinek": "https://www.knezinek.cz/",
+  "krajinska-27": "https://www.krajinska27.cz/?lang=cs",
+  "kutna-hora": "https://pivokutnahora.cz/cs/",
+  "kynspersky": "https://pivovar-kynsperk.cz/cs",
+  "lhotecky-mlyn": "https://www.lhoteckymlyn.cz/",
+  "medlesice": "http://www.medlesice.cz/",
+  "mlyn-strizovice": "https://pivovar-mlyn.cz/",
+  "novosad": "https://sklarnaharrachov.cz/",
+  "ohrada": "https://www.pivovarohrada.cz/",
+  "pantheonem-a-maloskalsky": "https://www.maloskalsky-pivovar.cz/",
+  "polivar": "http://www.polivar.cz/",
+  "poutnik-pelhrimov": "https://pivovarpelhrimov.cz/",
+  "prokopak": "https://www.pivovar-prokopak.cz/",
+  "roznovsky": "http://roznovskepivo.cz/",
+  "sestajovicky": "https://www.sestajovickypivovar.cz",
+  "spitt": "https://www.pivovar-spitt.cz/",
+  "tahoun": "https://www.pivovartahoun.cz/",
+  "zenke": "http://zenke.cz/",
+  "lobec": "https://lobec.cz/",
+  "maxmilian": "https://www.pivomaxmilian.cz/",
+  "neratov": "https://pivovarneratov.cz/",
+  "buchtak": "https://buchtak.cz/",
+  "cesky-brod": "http://www.pivovar-cesky-brod.cz",
+  "hluboka": "https://pivovarhluboka.cz/",
+  "kousek-piva": "https://www.kousekpiva.cz/",
+  "pioneer": "https://pioneerbeer.cz/",
+  "narodni": "https://www.pivovarnarodni.eu/",
+  "restaurant-safari": "https://safarigastro.cz/",
+  "orloje-zatec": "https://www.chchp.cz/",
+  "zdibsky": "https://zdibskypivovar.cz/",
+  "zlosin": "https://zlosin.com/",
+  "cestmir": "https://www.pivovarcestmir.cz/",
+  "kounicky": "http://www.kounickypivovar.cz",
+  "novej-svet": "https://www.novejsvet.cz/",
+  "wild-creatures": "https://www.wildcreatures.cz/",
+  "lucky-bastard": "https://www.lucky-bastard.cz/",
+  "nachmelena-opice": "https://www.nachmelenaopice.cz/cs",
+  "hoppydog": "https://www.hoppydog.cz/",
+  "chotebor": "https://pivovarchotebor.cz/",
+  "poutnik": "https://pivovarpelhrimov.cz/",
+  "kynspersky-zajic": "https://pivovar-kynsperk.cz/cs",
+  "vysoky-chlumec": "https://pivovar-vysokychlumec.cz/",
+  "dalesice": "https://www.pivovar-dalesice.cz/",
+  "kamenice-nad-lipou": "https://www.pivovar-kamenice.cz/",
+  "krkonossky-medved": "https://www.pivovarskabasta.cz/",
+  "hanacky": "http://www.hanackypivovar.cz/cz",
+  "malesov": "https://www.malesov.cz/pivovar",
+  "historicky-pivovar-cesky-krumlov": "https://pivovarkrumlov.cz/",
+  "karel-iv": "https://www.becherplatz.cz/",
+  "podkovan": "https://podkovan.com/",
+  "rohozec": "https://www.pivorohozec.cz/",
+  "starokladno": "https://www.starokladno.cz/",
+  "sibeeria": "https://sibeeria.cz/",
+  "falkon": "https://www.pivofalkon.cz/",
+  "paka": "https://www.novopackepivo.cz/",
+  "hubertus": "https://pivovarkacov.cz/",
+  "bakalar": "https://www.pivobakalar.cz/entry",
+  "krakonos": "https://www.pivovar-krakonos.cz/",
+  "rychnovsky": "https://www.pivovarrychnov.cz/",
+  "kocour": "https://www.pivovar-kocour.cz/"
  },
- "_pivovary_v_mape": "Pivovary, které OpenStreetMap zná jen jako restauraci nebo obchod. Poloha z OpenStreetMap, ověřeno ručně 26. 12. 2026.",
+ "_pivovary_v_mape": "Pivovary, které OpenStreetMap nemá označené jako pivovar. Poloha z OpenStreetMap podle názvu nebo adresy, 26. 12. 2026. Bez webu = provoz není potvrzený a šance je nižší.",
  "pivovary_v_mape": [
   {
    "n": "Balónový hotel a pivovar",
@@ -771,19 +845,513 @@
     17.02802
    ],
    "web": ""
+  },
+  {
+   "n": "1. Roudenský pivovar",
+   "pos": [
+    49.75318,
+    13.37996
+   ],
+   "web": "https://saloonroudna.cz/"
+  },
+  {
+   "n": "Pivovar Dva Kusy",
+   "pos": [
+    49.63482,
+    18.68572
+   ],
+   "web": "https://www.dvakusy.cz/"
+  },
+  {
+   "n": "Dvůr Perlová voda",
+   "pos": [
+    50.39536,
+    14.09149
+   ],
+   "web": "https://www.dvurperlovavoda.cz/"
+  },
+  {
+   "n": "Harley Pub",
+   "pos": [
+    49.20138,
+    17.53309
+   ],
+   "web": "https://www.harleypub.com/"
+  },
+  {
+   "n": "Pivovar Horymír",
+   "pos": [
+    49.98302,
+    14.36196
+   ],
+   "web": "https://pivovarhorymir.cz/"
+  },
+  {
+   "n": "Pivovar Klenot Radnice",
+   "pos": [
+    49.85698,
+    13.61265
+   ],
+   "web": "http://pivo-klenot.cz/"
+  },
+  {
+   "n": "Pivovar Klín",
+   "pos": [
+    49.79667,
+    17.61496
+   ],
+   "web": "https://pivovarklin.cz/"
+  },
+  {
+   "n": "Pivovar Křikloun",
+   "pos": [
+    48.85056,
+    17.11749
+   ],
+   "web": "https://krikloun.cz/"
+  },
+  {
+   "n": "Pivovar Lomnice nad Popelkou",
+   "pos": [
+    50.53098,
+    15.3711
+   ],
+   "web": "https://lomnickepivo.cz/"
+  },
+  {
+   "n": "Pivovar Malý Janek",
+   "pos": [
+    49.79111,
+    13.97773
+   ],
+   "web": "https://www.malyjanek.cz/"
+  },
+  {
+   "n": "Pivovar Medojed",
+   "pos": [
+    49.84592,
+    18.12362
+   ],
+   "web": "https://www.medojed.com/"
+  },
+  {
+   "n": "Měšťanský pivovar Ústí nad Orlicí",
+   "pos": [
+    49.96041,
+    16.40366
+   ],
+   "web": "https://pivovar-ustinadorlici.cz/"
+  },
+  {
+   "n": "Pivovar Mléčná Dráha",
+   "pos": [
+    50.56062,
+    15.90575
+   ],
+   "web": "https://pivomlecnadraha.cz/"
+  },
+  {
+   "n": "Pivovar Na Vývoji",
+   "pos": [
+    49.70127,
+    14.90174
+   ],
+   "web": "https://www.navyvoji.cz/"
+  },
+  {
+   "n": "Pivovar Nová Bystřice",
+   "pos": [
+    49.01867,
+    15.10581
+   ],
+   "web": "https://pivovarnovabystrice.cz/"
+  },
+  {
+   "n": "Pivovar Paličák Palačov",
+   "pos": [
+    49.55046,
+    17.92233
+   ],
+   "web": "https://www.minipivovarpalicak.cz/"
+  },
+  {
+   "n": "Pivovar Parovar",
+   "pos": [
+    50.02625,
+    14.21968
+   ],
+   "web": "https://parovar.cz/"
+  },
+  {
+   "n": "Pidipivovar Pod Kalousem",
+   "pos": [
+    49.72202,
+    17.1898
+   ],
+   "web": "https://podkalousem.cz/"
+  },
+  {
+   "n": "Pivovar Počerňák",
+   "pos": [
+    50.11616,
+    14.61274
+   ],
+   "web": "https://pocernak.cz/"
+  },
+  {
+   "n": "Poděbradský minipivovar",
+   "pos": [
+    50.1428,
+    15.11595
+   ],
+   "web": "https://restauracevpivovare.cz/"
+  },
+  {
+   "n": "První soběšický pivovar",
+   "pos": [
+    49.25482,
+    16.62295
+   ],
+   "web": "https://www.sobesicke-pivo.cz/"
+  },
+  {
+   "n": "Rodinný pivovar Litoměřice",
+   "pos": [
+    50.53566,
+    14.12982
+   ],
+   "web": "https://www.pivovarlitomerice.cz/"
+  },
+  {
+   "n": "Pivovar Rustikal",
+   "pos": [
+    48.94187,
+    16.73834
+   ],
+   "web": "https://rustikal.cz/"
+  },
+  {
+   "n": "Pivovar Stern",
+   "pos": [
+    49.1806,
+    16.61876
+   ],
+   "web": "https://pivovarstern.cz/"
+  },
+  {
+   "n": "Pivovar Šepťák",
+   "pos": [
+    49.69375,
+    15.27415
+   ],
+   "web": "https://pivovarseptak.cz/"
+  },
+  {
+   "n": "Pivovar Špácal",
+   "pos": [
+    49.63658,
+    14.84699
+   ],
+   "web": "https://www.spacal.cz/"
+  },
+  {
+   "n": "Pivovar Tupadly",
+   "pos": [
+    49.86913,
+    15.40295
+   ],
+   "web": "https://pivovartupadly.cz/"
+  },
+  {
+   "n": "Pivovar Twinberg",
+   "pos": [
+    49.6129,
+    17.22432
+   ],
+   "web": "https://www.twinberg.cz/"
+  },
+  {
+   "n": "Pivovar Vlastenec Březová",
+   "pos": [
+    49.91531,
+    14.4112
+   ],
+   "web": "https://www.pivovar-brezova.cz/"
+  },
+  {
+   "n": "Vojanův dvůr",
+   "pos": [
+    50.08969,
+    14.40964
+   ],
+   "web": "https://www.vojanuvdvur.cz/"
+  },
+  {
+   "n": "Pivovar Z-Stage",
+   "pos": [
+    49.58793,
+    17.34669
+   ],
+   "web": "https://z-stage.cz/"
+  },
+  {
+   "n": "Zámecký pivovar Sobotín",
+   "pos": [
+    50.01831,
+    17.08089
+   ],
+   "web": "https://www.resortsobotin.cz/cz/"
+  },
+  {
+   "n": "Pivovar Žíznivý dromedár",
+   "pos": [
+    49.77989,
+    18.2571
+   ],
+   "web": "https://www.ziznivydromedar.cz/"
+  },
+  {
+   "n": "Pivovar Aero",
+   "pos": [
+    49.79413,
+    18.25305
+   ],
+   "web": ""
+  },
+  {
+   "n": "Akciový pivovar Letiny",
+   "pos": [
+    49.53994,
+    13.4554
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Berko",
+   "pos": [
+    50.6499,
+    15.96701
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Březácký Sup",
+   "pos": [
+    48.81587,
+    16.55841
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Černý Orel Osek",
+   "pos": [
+    50.62319,
+    13.69001
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Čestmír",
+   "pos": [
+    50.18961,
+    14.64785
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Doubravník",
+   "pos": [
+    49.42724,
+    16.3578
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Ettore",
+   "pos": [
+    49.92464,
+    14.33529
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Fagan",
+   "pos": [
+    49.2514,
+    16.61933
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Filištín",
+   "pos": [
+    49.95254,
+    15.79338
+   ],
+   "web": ""
+  },
+  {
+   "n": "Illegal Brewery",
+   "pos": [
+    50.14338,
+    14.09654
+   ],
+   "web": ""
+  },
+  {
+   "n": "Industrybeer",
+   "pos": [
+    50.18023,
+    15.02452
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Kobeřice",
+   "pos": [
+    49.36963,
+    17.11251
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Kosíř",
+   "pos": [
+    49.56518,
+    17.04869
+   ],
+   "web": ""
+  },
+  {
+   "n": "Kounický pivovar",
+   "pos": [
+    50.10826,
+    14.85404
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Lajka",
+   "pos": [
+    50.10241,
+    14.42449
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Mlejn",
+   "pos": [
+    49.7264,
+    16.72857
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Morous",
+   "pos": [
+    49.93707,
+    17.27146
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Novej svět",
+   "pos": [
+    50.29222,
+    14.62238
+   ],
+   "web": ""
+  },
+  {
+   "n": "Olbrew",
+   "pos": [
+    49.63829,
+    18.09495
+   ],
+   "web": ""
+  },
+  {
+   "n": "Panský pivovar v Paskově",
+   "pos": [
+    49.73208,
+    18.29713
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Kladno Kročehlavy",
+   "pos": [
+    50.14083,
+    14.11141
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Prádelník Kolín",
+   "pos": [
+    50.02463,
+    15.20566
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Řeporyje",
+   "pos": [
+    50.03335,
+    14.31259
+   ],
+   "web": ""
+  },
+  {
+   "n": "Starý dvůr",
+   "pos": [
+    48.8345,
+    16.98369
+   ],
+   "web": ""
+  },
+  {
+   "n": "Velkorakovský minipivovar",
+   "pos": [
+    49.60651,
+    16.95502
+   ],
+   "web": ""
+  },
+  {
+   "n": "Pivovar Vlčák",
+   "pos": [
+    49.6584,
+    14.97507
+   ],
+   "web": ""
+  },
+  {
+   "n": "Vltavotýnský pivovar",
+   "pos": [
+    49.22294,
+    14.4269
+   ],
+   "web": ""
   }
  ],
- "_zavrene": "Ukončené: shodně podle adresáře a nefunkčního webu, 26. 12. 2026.",
+ "_zavrene": "Ukončené (adresář i nefunkční web) a dvojníci téhož pivovaru, 26. 12. 2026.",
  "zavrene": [
-  "karvinsky",
+  "eska",
   "hradni-pivovar-hustopece",
+  "karlovsky-pivovar-pod-pralesem",
+  "karvinsky",
   "kelc",
+  "kocour-varnsdorf",
   "labut",
-  "podhorsky",
+  "pajzl-u-jakuba",
   "pisecky-hradebni",
-  "vilem",
+  "pivnice-domazlice",
+  "podhorsky",
+  "sobinov",
   "trubadur",
-  "pajzl-u-jakuba"
+  "victor-odesson",
+  "vilem"
  ],
  "_albert": "Pivovary potvrzené v Albertu na místě, i když je stránka Albertu nejmenuje.",
  "albert": [

@@ -24,8 +24,8 @@ def mame(c):
     """Je pivovar už v mapě? Do 3 km se shodným slovem v názvu, nebo na stejném místě"""
     for p in nacti("pivovary.json", []):
         d = km(p["pos"], c["pos"])
-        if d < .15 or d < 3 and znaky(p["n"]) & znaky(c["n"]): return True
-    return False
+        if d < .15 or d < 3 and znaky(p["n"]) & znaky(c["n"]): return p["k"]
+    return None
 
 
 def hlavni():
@@ -46,7 +46,7 @@ def hlavni():
     stara = nacti("svaz.json") or {}
     if len(o) < .6 * stara.get("clenu", 0) or len(o) < 40: print("svaz: podezřele málo členů", len(o)); return
     chybi = [c for c in o if not mame(c)]
-    uloz("svaz.json", {"cas": int(time.time()), "clenu": len(o), "chybi": sorted(chybi, key=lambda c: c["n"])})
+    uloz("svaz.json", {"cas": int(time.time()), "clenu": len(o), "v_mape": sorted({k for k in map(mame, o) if k}), "chybi": sorted(chybi, key=lambda c: c["n"])})
     print("svaz:", len(o), "pivovarů,", len(chybi), "z nich v mapě chybí")
 
 

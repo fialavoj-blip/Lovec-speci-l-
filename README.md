@@ -12,6 +12,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 |---|---|---|
 | OpenStreetMap | kde jsou pivovary, pivotéky, prodejny nápojů, supermarkety a hospody | `osm.py`, `hospody.py` |
 | Svaz minipivovarů (minipivo.cz) | pivovary, které v mapě chybí nebo nejsou označené | `svaz.py` |
+| Weby pivovarů | zda pivovar ještě funguje: web žije a mluví o pivu; jinak nižší šance „přímo v pivovaru“ | `vytez.py` |
 | OpenStreetMap | obce a čtvrti pro výběr místa, spouští se ručně | `obce.py` |
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |

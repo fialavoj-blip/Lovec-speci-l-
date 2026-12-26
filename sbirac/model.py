@@ -14,7 +14,7 @@ from spolecne import bez, klic, nacti, uloz
 from vytez import STEJNE, seznam
 
 # Síla důkazů. Web a odběratele měříme při každém sběru (zmer, sila_odberatel), dosah regionálních piv v řetězcích také (dosah_kauflandu); ostatní je předpoklad.
-SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "sortiment": .5, "z_regionu": .5, "cep": .55, "prodejna": .7}
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .85, "doma_nejiste": .5, "sortiment": .5, "z_regionu": .5, "cep": .55, "prodejna": .7}
 KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10, "sortiment": 11, "cep": 12, "lokalni": 13}
 VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 
@@ -289,9 +289,14 @@ def hlavni():
         if b or piva:
             b.sort(key=lambda x: -x[1])
             out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": m["adr"], "w": m["web"], "b": b[:45], "x": [[z, I[k], round(c) if 9 <= c <= 400 else 0, round(q * 100)] + ks for n, k, c, q, *ks in piva for z in [nazev(n, piv[k])] if z][:200]})
+    # Plnou šanci "přímo v pivovaru" má jen ten, jehož web žije nebo je členem svazu; u ostatních nevíme, jestli ještě vaří (podíl je předpoklad)
+    sv = nacti("svaz.json") or {}
+    clenove = {STEJNE.get(k, k) for k in sv.get("v_mape", [])} | {STEJNE.get(klic(c["n"]), klic(c["n"])) for c in sv.get("chybi", [])}   # členství ve svazu je také doklad
+    zive = set(D.get("zive", [])) | clenove & set(piv); doma = lambda k: SILA["doma"] if k in zive or len(zive) < 150 else SILA["doma_nejiste"]
+    zprava["pivovary_overene"] = [sum(k in zive for k in piv), len(piv)]
     for k, v in piv.items():
         if v.get("web") is not None and v["pos"] and not (v.get("znacka") and not v["web"]):
-            out.append({"i": "p-" + k, "n": v["n"], "t": "pivovar", "p": v["pos"], "a": "", "w": v["web"], "b": [[I[k], round(SILA["doma"] * 100), [KOD["doma"]]]], "x": [], "h": 75 if D["dodavky"].get(k, {}).get("sebou") else 30})
+            out.append({"i": "p-" + k, "n": v["n"], "t": "pivovar", "p": v["pos"], "a": "", "w": v["web"], "b": [[I[k], round(doma(k) * 100), [KOD["doma"]]]], "x": [], "h": 75 if D["dodavky"].get(k, {}).get("sebou") and k in zive else 30})
     hosp = {}
     for h in nacti("hospody_web.json", []):
         z = D.get("hospody", {}).get(h["web"])
