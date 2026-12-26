@@ -5,7 +5,10 @@ let st={pos:null,name:"",km:10,rep:[],push:false,kinds:["ipa","sour","dark","str
 const FEED_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/data/app.json";
 let feed=FEED,pubs=[],det={},bottles=[],busy=false,prog="",frac=.08,run=0,shop={};
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-Object.assign(st,read(KEY,{}));const save=()=>write(KEY,st);
+Object.assign(st,read(KEY,{}));
+// Paměť stránky se občas načte prázdná; nastavení a hlášení proto drží i Android a vezmeme si je zpátky
+if(APP&&!st.pos&&!st.rep.length)try{const z=JSON.parse(Android.kept?.()||"null");if(z&&Array.isArray(z.rep)&&(z.pos||z.rep.length)){Object.assign(st,z);write(KEY,st)}}catch(e){}
+const save=()=>{write(KEY,st);if(APP&&!/^#(watch|here)$/.test(location.hash))try{Android.keep?.(JSON.stringify(st))}catch(e){}};
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const say=t=>{$("msg").hidden=!t;$("msg").textContent=t||""},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const far=d=>d<.95?"asi "+Math.max(1,Math.round(d*10))*100+" m":"asi "+Math.round(d)+" km";
@@ -97,7 +100,10 @@ async function checkVersion(hand){if(!APP||!Android.version||verBusy||!hand&&Dat
 // Vzkaz z dílny: krátký text ze zprava.json, třeba na čem se zrovna pracuje. Sám zmizí po uplynutí platnosti, jde i zavřít.
 const MSG_URL="https://raw.githubusercontent.com/fialavoj-blip/Lovec-speci-l-/main/zprava.json";let msg=read("lovec-msg",{});
 async function checkMsg(){if(!APP||Date.now()-(msg.t||0)<10*6e4)return;try{const m=JSON.parse(await load(MSG_URL));if(m&&typeof m.text==="string"){msg={...msg,t:Date.now(),id:String(m.id),text:m.text.slice(0,400),kdy:+m.kdy||0,do:+m.do||0};write("lovec-msg",msg);if(!cur&&!query)draw()}}catch(e){}}
-const vMsg=()=>APP&&msg.text&&msg.id!==msg.zav&&Date.now()<msg.do?`<div class="note msg"><b>Vzkaz z dílny</b><p>${esc(msg.text)}</p><div><span class="s">${new Date(msg.kdy).toLocaleString("cs-CZ",{weekday:"short",hour:"numeric",minute:"2-digit"})}, píše Claude</span><button data-msgx="1">Zavřít</button></div></div>`:"";
+// Avatar vzkazů: sklenice se zaměřovačem místo monoklu. Rozsvítí se, rozhlédne a mrkne; kdo má v telefonu vypnuté animace, vidí ho v klidu.
+const AVATAR=`<svg class="ava" viewBox="0 0 100 124" aria-hidden="true"><circle class="glow" cx="50" cy="66" r="48" fill="#f3b51f"/><path d="M17 40L25 112Q26 119 33 119H67Q74 119 75 112L83 40Z" fill="#f3b51f"/><path d="M62 40H83L75 112Q74 119 67 119H56Z" fill="#d9861f" opacity=".55"/><path class="foam" d="M13 42Q6 27 21 21Q24 7 40 13Q52 1 63 13Q79 7 81 22Q95 28 87 42Q77 50 67 43Q53 52 40 43Q25 51 13 42Z" fill="#fffdf6"/><path d="M17 42L25 112Q26 119 33 119H67Q74 119 75 112L83 42" fill="none" stroke="#21130d" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 42Q6 27 21 21Q24 7 40 13Q52 1 63 13Q79 7 81 22Q95 28 87 42Q77 50 67 43Q53 52 40 43Q25 51 13 42Z" fill="none" stroke="#21130d" stroke-width="4" stroke-linejoin="round"/>
+<path class="brow" d="M27 55Q35 48 43 53" fill="none" stroke="#21130d" stroke-width="4.5" stroke-linecap="round"/><g class="eyes"><ellipse cx="36" cy="69" rx="8.5" ry="9.5" fill="#fffdf6"/><ellipse cx="63" cy="69" rx="8.5" ry="9.5" fill="#fffdf6"/><g class="pup"><circle cx="37" cy="70" r="4.6" fill="#21130d"/><circle cx="64" cy="70" r="4.6" fill="#21130d"/><circle cx="38.600" cy="68.200" r="1.500" fill="#fffdf6"/><circle cx="65.600" cy="68.200" r="1.500" fill="#fffdf6"/></g></g><circle cx="63" cy="69" r="14" fill="none" stroke="#21130d" stroke-width="3.500"/><path d="M63 50v9M63 79v9M44 69h9M73 69h9" stroke="#21130d" stroke-width="3.500" stroke-linecap="round"/><path d="M36 96Q46 102 58 95" fill="none" stroke="#21130d" stroke-width="4.500" stroke-linecap="round"/></svg>`;
+const vMsg=()=>APP&&msg.text&&msg.id!==msg.zav&&Date.now()<msg.do?`<div class="note msg">${AVATAR}<section><b>Vzkaz z dílny</b><p>${esc(msg.text)}</p></section><div><span class="s">${new Date(msg.kdy).toLocaleString("cs-CZ",{weekday:"short",hour:"numeric",minute:"2-digit"})}, píše Claude</span><button data-msgx="1">Zavřít</button></div></div>`:"";
 const vVersion=()=>APP&&Android.version?`<span class="lb">Verze appky</span>${update()||`<p class="s" role="status">${verMsg||"Novou verzi hledám při otevření appky."}</p>`}<button class="more" id="verNow" ${verBusy?"disabled":""}>Zkontrolovat novou verzi</button>`:"";
 const update=()=>newer()?`<div class="note upd"><b>Je nová verze ${esc(ver.nazev)}</b><p>${esc(ver.co)}</p><div><a class="cta" href="${APK_URL}">Stáhnout</a><button data-later="1">Později</button></div><p class="s">Po stažení soubor otevři a dej Aktualizovat. Nastavení ti zůstane.</p></div>`:"";
 // Stará data přiznáme rovnou nad seznamem; šance konkrétních piv mezitím klesá sama (aging v core.js)
@@ -260,4 +266,4 @@ if(WATCH)location.hash==="#here"?here():watch();else{const id=APP&&Android.opene
  // První spuštění: o polohu si řekneme hned, bez klepání. Jen jednou, po odmítnutí už rozhoduje tlačítko.
  if(APP&&!st.pos&&!st.asked){st.asked=true;save();setTimeout(()=>{if(!st.pos)$("loc").click()},500)}const sh=APP&&Android.shared?.();if(sh&&st.pos)sharedText(sh)}
 // Ne přes requestAnimationFrame: dokud Android drží úvodní obrazovku, stránka se nekreslí a nezavolalo by se
-if(APP&&!WATCH){setTimeout(()=>Android.ready?.(),60);setTimeout(checkVersion,3000);setTimeout(checkMsg,1500)}
+if(APP&&!WATCH){if(st.pos||st.rep.length)save();setTimeout(()=>Android.ready?.(),60);setTimeout(checkVersion,3000);setTimeout(checkMsg,1500)}

@@ -16,7 +16,9 @@ from pamet import DEN, je_jisty, jisty_obchod, nove, pravdepodobnost
 from vytez import STEJNE, seznam
 
 # Síla důkazů. Web a odběratele měříme při každém sběru (zmer, sila_odberatel), dosah regionálních piv v řetězcích také (dosah_kauflandu); ostatní je předpoklad.
-SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .6, "doma": .8, "doma_otevreno": .92, "doma_doba": .85, "doma_nejiste": .5, "sortiment": .5, "z_regionu": .5, "cep": .55, "prodejna": .7}
+# Hospody a pivovary: vzorek 88 podniků proti čerstvým zápisům v Pivním deníčku (26. 12. 2026). Web hospody potvrdil zápis v 8 z 34 případů (dolní mez, Deníček
+# nezachytí vše), pivovar s otevírací dobou a čerstvým webem žil ve 13 ze 14, bez důkazu provozu asi v 7 z 9, z toho 2 označené jako zavřené.
+SILA = {"regal": .95, "sklad": .9, "web": .65, "vyprodano": .05, "retez": .3, "letak": .7, "mapa": .5, "doma": .8, "doma_otevreno": .92, "doma_doba": .85, "doma_nejiste": .6, "sortiment": .5, "z_regionu": .5, "cep": .35, "prodejna": .7}
 KOD = {"sklad": 1, "web": 2, "odberatel": 3, "letak": 4, "kaufland": 5, "doma": 6, "model": 7, "mapa": 8, "retez": 9, "regal": 10, "sortiment": 11, "cep": 12, "lokalni": 13}
 VEL = {"velkopopovicky", "excelent", "plzensky-prazdroj", "kozel", "birell"}
 

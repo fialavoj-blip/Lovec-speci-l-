@@ -25,6 +25,9 @@ volatile boolean ready;final long born=System.currentTimeMillis();WebView w;fina
   @JavascriptInterface public void share(String t){ui.post(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t),"Poslat hlášení")));}
   @JavascriptInterface public void targets(String c){Here.targets(Main.this,c);}
   @JavascriptInterface public String shared(){String t=shared;shared=null;return t;}
+  /** Záloha nastavení a hlášení mimo WebView: kdyby se paměť stránky vyprázdnila, appka si ji odsud obnoví */
+  @JavascriptInterface public void keep(String s){if(s!=null&&s.length()<400000)getSharedPreferences("zaloha",0).edit().putString("st",s).apply();}
+  @JavascriptInterface public String kept(){return getSharedPreferences("zaloha",0).getString("st",null);}
   @JavascriptInterface public int version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(PackageManager.NameNotFoundException e){return Integer.MAX_VALUE;}}
   @JavascriptInterface public void ready(){ui.post(()->{ready=true;w.invalidate();((View)w.getParent()).invalidate();});}
   @JavascriptInterface public String opened(){String i=open;open=null;return i;}

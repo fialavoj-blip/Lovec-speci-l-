@@ -14,6 +14,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | Svaz minipivovarů (minipivo.cz) | pivovary, které v mapě chybí nebo nejsou označené | `svaz.py` |
 | Weby pivovarů | zda pivovar ještě funguje: web žije a mluví o pivu; jinak nižší šance „přímo v pivovaru“ | `vytez.py` |
 | OpenStreetMap | obce a čtvrti pro výběr místa, spouští se ručně | `obce.py` |
+| Celé e-shopy (v noci, produkt po produktu) | co je opravdu skladem a zda obchod přiznává i vyprodané | `eshopy.py` |
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |
 | Beershop | skutečné počty kusů na prodejnách Praha a Brno | `regal.py` |
@@ -27,7 +28,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 
 ## Model
 
-- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Podíl Albertů, které místní pivovar opravdu zásobuje, se měří na pivovarech se zveřejněným seznamem prodejen (`dosah_albertu`). Albert jmenuje jen 23 ze 60 dodavatelů, zbylé odhaduje `dodavatele_albertu`. Ruční opravy (chybějící a zavřené pivovary, potvrzení z místa) jsou v `data/doplnky.json`. Leták, mapa, vlastní pivovar a síla přímo jmenované prodejny jsou zatím předpoklad (`SILA` v `model.py`).
+- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). **Skoro jistě** smí appka říct jen u zdroje, který doložil aspoň 90 % (`pamet.py`), všechno ostatní je **Možná**. Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Podíl Albertů, které místní pivovar opravdu zásobuje, se měří na pivovarech se zveřejněným seznamem prodejen (`dosah_albertu`). Albert jmenuje jen 23 ze 60 dodavatelů, zbylé odhaduje `dodavatele_albertu`. Ruční opravy (chybějící a zavřené pivovary, potvrzení z místa) jsou v `data/doplnky.json`. Leták, mapa, vlastní pivovar a síla přímo jmenované prodejny jsou zatím předpoklad (`SILA` v `model.py`).
 - **Naučený odhad** pro místa bez známé nabídky (`jadro_modelu.py`): rozšířenost značky, obliba v okolí a vzdálenost pivovaru. Součet šancí odpovídá velikosti sortimentu, kterou u neznámého obchodu bereme ze skutečných rozdělení.
 
 Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appka ho ukazuje v „Jak to vím?“:
@@ -58,11 +59,15 @@ Společný strop (`Moves.allow`): nejvýš 3 denně, běžné tipy nejvýš 2 s 
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni verze; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni verze jistota; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Vydání nové verze
 
 Appka při otevření, nejvýš jednou za hodinu, čte `verze.json` a nabídne stažení `apk/lovec-specialu.apk`. Vydává se skriptem `app/vydej.sh`. APK musí být podepsané stále stejným klíčem, jinak ho Android odmítne nainstalovat přes starou verzi.
+
+## Vzkaz do appky
+
+`./vzkaz.sh "Text" 24` ukáže nahoře v appce krátký vzkaz, tady na 24 hodin.
 
 ## Pravidla sběru
 
