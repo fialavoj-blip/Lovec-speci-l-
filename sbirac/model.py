@@ -185,6 +185,12 @@ def hlavni():
     nej = float(np.mean(obl["nejblizsi"])) if obl["nejblizsi"] else 0
     zprava = {"obchodu": N, "pivovaru": len(K), "naslepo": shrnuti(Y, pr), "kalibrace": kalibrace(Y.ravel(), pr.ravel()), "regal": regal,
               "cesta": {"situaci": len(obl["nejblizsi"]), "nejblizsi_pivoteka": round(10 * nej * prevod, 1), "podle_appky": round(10 * prevod, 1)}, "web_na_regal": Z, "vahy": [round(float(x), 3) for x in w]}
+    # Přehled zdrojů pro "Jak to vím?": [název, kolik případů, jak často to sedělo, jestli to stačí na "skoro jistě"]
+    pm = nacti("pamet.json") or {"sklad": {}, "regal": {}}
+    def soucet(t, ano): z = [x for x in pm[t].values() if je_jisty(x) == ano]; n = sum(x[0] for x in z); return [round(n), round(sum(x[1] for x in z) / n, 2), int(ano)] if n >= 15 else None
+    prehled = [["Spočítané kusy na regálu, 3 a víc", soucet("regal", True)], ["Skladem v e-shopu, prověřené obchody", soucet("sklad", True)], ["Poslední dva kusy na regálu", soucet("regal", False)], ["Skladem v e-shopu, ostatní obchody", soucet("sklad", False)],
+               ["Pivo jen vypsané na webu obchodu", [sum(len(p) for p in D["piva"].values() if sum(x[3] is not None for x in p) >= 8 and any(x[3] == 0 for x in p)), SILA["web_pivo"], 0]]]
+    zprava["zdroje"] = [[n, *x] for n, x in prehled if x]
     kk = lambda n: STEJNE.get(klic(n), klic(n))
     kauf = nacti("kaufland.json"); dosah, krivka = dosah_kauflandu(kauf, P, I, kk); odber, mereno = sila_odberatel(D, mista, T, I, pr, Y)
     zprava["dosah_retezce"], zprava["odberatele"] = krivka, mereno

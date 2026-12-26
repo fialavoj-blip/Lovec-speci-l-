@@ -1,7 +1,9 @@
 name: Sběr dat
 on:
-  schedule: [{cron: "23 11 * * *"}]   # denně před odpoledním upozorněním
-  workflow_dispatch:
+  schedule:
+    - cron: "23 11 * * *"   # celý sběr před odpoledním upozorněním
+    - cron: "23 15 * * *"   # jen sklad a regál, než se jde na pivo
+  workflow_dispatch: {inputs: {sklad: {type: boolean, default: false, description: "Jen sklad a regál"}}}
 permissions: {contents: write}
 concurrency: sber
 jobs:
@@ -15,7 +17,7 @@ jobs:
       - uses: actions/cache@v4
         with: {path: .cache, key: "weby-${{ github.run_id }}", restore-keys: weby-}
       - run: pip install numpy
-      - run: python sbirac/spust.py
+      - run: python sbirac/spust.py ${{ (github.event.schedule == '23 15 * * *' || inputs.sklad) && '--sklad' || '' }}
       - name: Uložit data
         run: |
           git config user.name "Sběrač"
