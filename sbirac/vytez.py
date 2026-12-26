@@ -174,6 +174,15 @@ def hlavni():
                 obch[w] = dict(c); piva[w] = p
                 if oh: doby[w] = oh
                 if roz: rozl[w] = roz
+    # Noční průchod celými e-shopy (eshopy.py) zná sortiment úplněji než běžných 30 stránek
+    h_ = lambda w: urllib.parse.urlsplit(w).netloc.removeprefix("www."); cele = (nacti("eshopy.json") or {}).get("obchody", {}); pouzito = 0
+    for w in {m["web"] for m in mista if m["web"] and m["typ"] != "retez"}:
+        x = cele.get(h_(w))
+        if not x or time.time() - x["cas"] > 40 * 3600 or not (x["piva"] or x["vyprodanych"]): continue
+        zna = {bez(z[0]) for z in x["piva"]}; pouzito += 1
+        piva[w] = x["piva"] + [z for z in piva.get(w, []) if bez(z[0]) not in zna and (z[3] != 1 or x["proslo"] < .6 * x["mapa"])]
+        obch[w] = dict(collections.Counter(obch.get(w, {})) + collections.Counter(z[1] for z in x["piva"])); rozl[w] = max(rozl.get(w, 0), x["vyprodanych"])
+    print("celých e-shopů:", pouzito)
     podle_webu = collections.defaultdict(list); jmeno = collections.defaultdict(list); mesta = collections.Counter()
     for m in mista:
         d = urllib.parse.urlsplit(m["web"]).netloc.removeprefix("www.")

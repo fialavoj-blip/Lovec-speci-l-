@@ -16,6 +16,8 @@ jobs:
         with: {python-version: "3.13"}
       - uses: actions/cache@v4
         with: {path: .cache, key: "weby-${{ github.run_id }}", restore-keys: weby-}
+      - uses: actions/cache/restore@v4      # stav nočního průchodu e-shopy, jen ke čtení
+        with: {path: .eshopy, key: eshopy-nic, restore-keys: eshopy-}
       - run: pip install numpy
       - run: python sbirac/spust.py ${{ (github.event.schedule == '23 15 * * *' || inputs.sklad) && '--sklad' || '' }}
       - name: Uložit data

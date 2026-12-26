@@ -1356,5 +1356,10 @@
  "_albert": "Pivovary potvrzené v Albertu na místě, i když je stránka Albertu nejmenuje.",
  "albert": [
   "obora"
- ]
+ ],
+ "_weby_obchodu": "Weby obchodů, které mapa neuvádí nebo má špatně: id místa -> web s e-shopem.",
+ "weby_obchodu": {
+  "n5174433124": "https://www.pivniordinace.cz/",
+  "n7060176585": "https://www.metrpiva.cz/"
+ }
 }
