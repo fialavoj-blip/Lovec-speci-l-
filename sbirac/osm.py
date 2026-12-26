@@ -74,6 +74,8 @@ def hlavni():
         if m["n"]:
             mista.append(m)
     uloz("pivovary.json", sorted(piv.values(), key=lambda x: x["k"]))
+    from spolecne import nacti
+    for m in mista: m["web"] = nacti("doplnky.json").get("weby_obchodu", {}).get(m["id"], m["web"])
     uloz("mista.json", sorted(mista, key=lambda x: x["id"]))
     import collections
     print(len(piv), "pivovarů,", collections.Counter(m.get("ret") or m["typ"] for m in mista))
