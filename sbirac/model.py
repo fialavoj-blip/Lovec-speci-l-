@@ -12,7 +12,7 @@ from overeni import DOBRY, data, naslepo, shrnuti
 from osm import km
 from spolecne import bez, klic, nacti, uloz
 from kanon import slouci
-from pamet import DEN, je_jisty, nove, pravdepodobnost
+from pamet import DEN, je_jisty, jisty_obchod, nove, pravdepodobnost
 from vytez import STEJNE, seznam
 
 # Síla důkazů. Web a odběratele měříme při každém sběru (zmer, sila_odberatel), dosah regionálních piv v řetězcích také (dosah_kauflandu); ostatní je předpoklad.
@@ -187,7 +187,7 @@ def hlavni():
               "cesta": {"situaci": len(obl["nejblizsi"]), "nejblizsi_pivoteka": round(10 * nej * prevod, 1), "podle_appky": round(10 * prevod, 1)}, "web_na_regal": Z, "vahy": [round(float(x), 3) for x in w]}
     # Přehled zdrojů pro "Jak to vím?": [název, kolik případů, jak často to sedělo, jestli to stačí na "skoro jistě"]
     pm = nacti("pamet.json") or {"sklad": {}, "regal": {}}
-    def soucet(t, ano): z = [x for x in pm[t].values() if je_jisty(x) == ano]; n = sum(x[0] for x in z); return [round(n), round(sum(x[1] for x in z) / n, 2), int(ano)] if n >= 15 else None
+    def soucet(t, ano): z = [x for k, x in pm[t].items() if (jisty_obchod(pm, k) if t == "sklad" else je_jisty(x)) == ano]; n = sum(x[0] for x in z); return [round(n), round(sum(x[1] for x in z) / n, 2), int(ano)] if n >= 15 else None
     prehled = [["Spočítané kusy na regálu, 3 a víc", soucet("regal", True)], ["Skladem v e-shopu, prověřené obchody", soucet("sklad", True)], ["Poslední dva kusy na regálu", soucet("regal", False)], ["Skladem v e-shopu, ostatní obchody", soucet("sklad", False)],
                ["Pivo jen vypsané na webu obchodu", [sum(len(p) for p in D["piva"].values() if sum(x[3] is not None for x in p) >= 8 and any(x[3] == 0 for x in p)), SILA["web_pivo"], 0]]]
     zprava["zdroje"] = [[n, *x] for n, x in prehled if x]
@@ -204,7 +204,10 @@ def hlavni():
     stari = max(0, (time.time() - D["cas"]) / 86400)
     pam = nacti("pamet.json") or {"sklad": {}, "regal": {}, "zminky": {}, "videno": {}, "pivovary": {}}; dnes_ = DEN(D["cas"])
     # Nad 90 % smí jen zdroj, který to doložil měřením (pamet.py); jinak zůstane těsně pod
-    def zmereno(t, k): q = pravdepodobnost(pam[t].get(k)); return max(.9, min(.98, q)) if je_jisty(pam[t].get(k)) else min(.89, q)
+    def zmereno(t, k):
+        q = pravdepodobnost(pam[t].get(k))
+        if jisty_obchod(pam, k) if t == "sklad" else je_jisty(pam[t].get(k)): return max(.9, min(.98, q))
+        return min(.89, q) if t == "regal" or pam.get("rozlisuje", {}).get(k, 0) >= 3 else min(.8, q)      # bez značení vyprodaných je "skladem" slabší důkaz
     hist = [x["jiste"] for x in nacti("historie.json", [])[-30:] if x.get("jiste")]
     if hist: zprava["jiste"] = [sum(x[0] for x in hist), round(sum(x[0] * x[2] for x in hist) / sum(x[0] for x in hist), 3), len(hist)]
     letak = collections.defaultdict(dict); dnes = datetime.date.today().isoformat()

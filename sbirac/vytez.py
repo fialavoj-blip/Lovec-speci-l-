@@ -19,6 +19,14 @@ def objem(*texty):
     return 0
 
 
+NENI_KOD = re.compile(r"(?i)schema\.org/(?:OutOfStock|SoldOut)|\"availability\"\s*:\s*\"(?:OutOfStock|SoldOut)|availability[^>]{0,30}content=[\"']out ?of ?stock")
+
+
+def rozlisuje(stranky):
+    """Kolikrát obchod píše "vyprodáno". Kdo to nepíše nikdy, tomu nelze věřit ani "skladem": bývá to jen tlačítko do košíku"""
+    return sum(len(NENI_KOD.findall(h)) + sum(bool(NENI.search(r)) for r in radky(h)) for _, h in stranky)
+
+
 CENA = re.compile(r"(\d{2,4})(?:[.,]\d{2}|,-)?\s*(?:Kč|CZK)")
 
 
@@ -135,7 +143,7 @@ def _start():
 def _prace(a):
     from domaci import oteviracka
     (web, druh), f = a; s = json.loads(f.read_text())
-    return web, druh, obchod(web, s, _V), oteviracka(s) if druh == "obchod" else None
+    return web, druh, obchod(web, s, _V), (oteviracka(s), rozlisuje(s)) if druh == "obchod" else (None, 0)
 
 
 CIZI_WEB = re.compile(r"(?i)\b(togel|slot|casino|kasino|sázk\w+|judi|porno?|escort|viagra|lottery|domain for sale|doména je na prodej|websupport|parked)\b")
@@ -157,14 +165,15 @@ def hlavni():
     t0 = time.time(); piv = seznam(); mista = nacti("mista.json", [])
     def soubor(w, d): return CACHE / (hashlib.sha1((d + w).encode()).hexdigest()[:16] + ".json")
     C = [(k, soubor(*k)) for k in cile() if soubor(*k).exists()]
-    obch, piva, hosp, doby = {}, {}, {}, {}
+    obch, piva, hosp, doby, rozl = {}, {}, {}, {}, {}
     with cf.ProcessPoolExecutor(4, initializer=_start) as ex:
-        for w, d, (c, p), oh in ex.map(_prace, [x for x in C if x[0][1] != "pivovar"], chunksize=8):
+        for w, d, (c, p), (oh, roz) in ex.map(_prace, [x for x in C if x[0][1] != "pivovar"], chunksize=8):
             if d == "hospoda":
                 if c and len(c) <= 30: hosp[w] = [dict(c), [x for x in p if x[3] != 0]]
             else:
                 obch[w] = dict(c); piva[w] = p
                 if oh: doby[w] = oh
+                if roz: rozl[w] = roz
     podle_webu = collections.defaultdict(list); jmeno = collections.defaultdict(list); mesta = collections.Counter()
     for m in mista:
         d = urllib.parse.urlsplit(m["web"]).netloc.removeprefix("www.")
@@ -185,7 +194,7 @@ def hlavni():
             vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
             r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
             if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
-    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "vari": vari, "doby": doby, "cerstve": sorted(cerstve), "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
+    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "vari": vari, "doby": doby, "rozlisuje": rozl, "cerstve": sorted(cerstve), "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
     print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod), "; hospody s pivovary", len(hosp))
     return obch, piva, dod
 
