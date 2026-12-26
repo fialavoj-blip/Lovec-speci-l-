@@ -35,6 +35,12 @@ def hlavni():
     stara = nacti("retezce.json") or {}
     mistni = sorted(mistni) if len(mistni) > 8 else stara.get("mistni", [])
     print("místní výběr:", len(mistni), [k for _, k in mistni])
+    # Když web řetězce vypadne nebo vrátí zlomek, platí jeho poslední známý sortiment
+    for ret in {z[0] for z in ZDROJE}:
+        byl = [z for z in stara.get("piva", []) if z[0] == ret]
+        if sum(k[0] == ret for k in o) < .5 * len(byl):
+            print("POZOR:", ret, "vrátil málo piv, nechávám předchozí sortiment")
+            for z in byl: o.setdefault((z[0], z[1], bez(z[2])), tuple(z))
     if o: uloz("retezce.json", {"cas": int(time.time()), "piva": sorted(o.values()), "mistni": mistni})
     print(len(o), "piv v sortimentu řetězců:", [x[:4] + x[5:] for x in o.values()][:70])
 

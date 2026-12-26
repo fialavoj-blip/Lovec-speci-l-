@@ -12,6 +12,12 @@ def hlavni():
     # Únětický pivovar jmenuje "Albert Praha - Barrandov" přímo na svém webu
     barr = min(alb, key=lambda m: km(m["p"], (50.0316, 14.3745)))
     assert p(barr, "uneticky") >= 50, ("Únětice na Barrandově", p(barr, "uneticky"))
+    # Zvíkov v mapě není označený jako pivovar, Písecký Hradební skončil, Obora je v jihočeských Albertech potvrzená na místě
+    jm = {m["i"] for m in d["mista"] if m["t"] == "pivovar"}
+    assert "p-zvikov" in jm and "p-pisecky-hradebni" not in jm, "pivovary u Písku"
+    pisek = [m for m in alb if km(m["p"], (49.31, 14.15)) < 6]
+    assert pisek and any(p(m, "obora") >= 15 for m in pisek), "Obora v Písku"
+    assert len(jm) > 420, ("málo pivovarů", len(jm))
     # Domény, které převzal někdo cizí, se nesmí dostat do odkazů
     assert not any("albrecht.com" in (x[3] or "") or "vendelin" in (x[3] or "") for x in d["piv"]), "cizí web"
     # Samotná stránka o minipivovarech nesmí stačit na jistý tip a daleký pivovar se nesmí ukázat vůbec

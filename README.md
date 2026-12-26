@@ -11,6 +11,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 | Zdroj | Co říká | Skript |
 |---|---|---|
 | OpenStreetMap | kde jsou pivovary, pivotéky, prodejny nápojů, supermarkety a hospody | `osm.py`, `hospody.py` |
+| Svaz minipivovarů (minipivo.cz) | pivovary, které v mapě chybí nebo nejsou označené | `svaz.py` |
 | OpenStreetMap | obce a čtvrti pro výběr místa, spouští se ručně | `obce.py` |
 | Weby a e-shopy obchodů | které pivovary a piva prodávají, za kolik a zda jsou skladem | `weby.py`, `vytez.py` |
 | Weby pivovarů | kam dodávají | `weby.py`, `vytez.py` |
@@ -25,7 +26,7 @@ Appka, která ukáže zajímavá piva a pivovary v okolí a šanci, že je tam o
 
 ## Model
 
-- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Podíl Albertů, které místní pivovar opravdu zásobuje, se měří na pivovarech se zveřejněným seznamem prodejen (`dosah_albertu`). Leták, mapa, vlastní pivovar a síla přímo jmenované prodejny jsou zatím předpoklad (`SILA` v `model.py`).
+- **Důkazy** se spojují jako P = 1 − součin(1 − pᵢ). Naměřené jsou: regál a web obchodu (kolik z uvedeného je opravdu k mání), odběratelé z webů pivovarů (kolikrát je potvrdí web obchodu) a dosah regionálních piv v řetězcích podle vzdálenosti (z krajských seznamů Kauflandu). Podíl Albertů, které místní pivovar opravdu zásobuje, se měří na pivovarech se zveřejněným seznamem prodejen (`dosah_albertu`). Albert jmenuje jen 23 ze 60 dodavatelů, zbylé odhaduje `dodavatele_albertu`. Ruční opravy (chybějící a zavřené pivovary, potvrzení z místa) jsou v `data/doplnky.json`. Leták, mapa, vlastní pivovar a síla přímo jmenované prodejny jsou zatím předpoklad (`SILA` v `model.py`).
 - **Naučený odhad** pro místa bez známé nabídky (`jadro_modelu.py`): rozšířenost značky, obliba v okolí a vzdálenost pivovaru. Součet šancí odpovídá velikosti sortimentu, kterou u neznámého obchodu bereme ze skutečných rozdělení.
 
 Zkoušky běží při každém sběru, výsledek je v `data/overeni.json` a appka ho ukazuje v „Jak to vím?“:

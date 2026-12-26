@@ -26,6 +26,9 @@ STEJNE = {"kamenice": "kamenice-nad-lipou", "saxenberg": "saxenberg", "knizeci":
 VYRAD = {"malt", "restaurant", "automat-matuska", "louka-", "kobyla", "sladovna", "lazne", "hotel", "burgr-s-fresh-burger-bistro"}
 
 
+vzdalenost = lambda a, b: 111.2 * ((a[0] - b[0]) ** 2 + ((a[1] - b[1]) * .645) ** 2) ** .5
+
+
 def seznam():
     v = {}
     for p in nacti("pivovary.json", []):
@@ -34,7 +37,13 @@ def seznam():
         if k != p["k"] and k in v: continue
         p = p | {"k": k}
         v[p["k"]] = {"k": p["k"], "n": p["n"], "j": jadro(p["n"]), "pos": p["pos"], "web": p["web"]}
-    for n, pos in nacti("doplnky.json")["pivovary"]:
+    dopl = nacti("doplnky.json")
+    for c in (nacti("svaz.json") or {}).get("chybi", []) + dopl.get("pivovary_v_mape", []):      # skutečné pivovary, které mapa nemá označené
+        k = klic(c["n"]); k = STEJNE.get(k, k)
+        if k in v and v[k]["pos"] and vzdalenost(v[k]["pos"], c["pos"]) > 15: k += "-" + bez(c["n"].split()[-1])
+        if k and k not in v and jadro(c["n"]): v[k] = {"k": k, "n": c["n"], "j": jadro(c["n"]), "pos": c["pos"], "web": c.get("web", "")}
+    for k in dopl.get("zavrene", []): v.pop(k, None)
+    for n, pos in dopl["pivovary"]:
         k = klic(n); k = STEJNE.get(k, k)
         s = v.get(k)
         v[k] = {"k": k, "n": n, "j": jadro(n) if "ivovar" in n else n, "pos": (s or {}).get("pos") or pos, "web": (s or {}).get("web", ""), "znacka": True}

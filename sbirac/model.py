@@ -58,6 +58,23 @@ def dosah_kauflandu(kauf, P, I, kk):
     return (lambda d: .1 if np.isnan(d) else float(np.interp(d, [10, 30, 50, 70, 100, 200], q))), [round(float(x), 2) for x in q]
 
 
+def dodavatele_albertu(D, K, jmenovani, kauf, celkem=60):
+    """Albert odebírá 60 minipivovarů, na webu jmenuje 23. Kdo jsou ti zbylí? Logistická regrese podle rozšířenosti v pivotékách,
+    regionálních seznamů Kauflandu a prodeje lahví; součet šancí odpovídá počtu nejmenovaných. -> ({pivovar: šance}, AUC křížově)"""
+    X = np.stack([np.ones(len(K)), np.log1p([sum(k in b for b in D["obchody"].values()) for k in K]), [k in kauf for k in K], [bool(D["dodavky"].get(k, {}).get("sebou")) for k in K]], 1).astype(float)
+    y = np.array([k in jmenovani for k in K], float)
+    if y.sum() < 8: return {k: 1.0 for k in jmenovani}, None
+    def uc(X, y):
+        w, L = np.zeros(4), np.diag([1e-6, 1, 1, 1])
+        for _ in range(40):
+            p = S(X @ w); w = w - np.linalg.solve((X * (p * (1 - p))[:, None]).T @ X + L, X.T @ (p - y) + L @ w)
+        return w
+    skup, z = np.random.RandomState(1).permutation(len(K)) % 10, np.zeros(len(K))
+    for f in range(10): z[skup == f] = X[skup == f] @ uc(X[skup != f], y[skup != f])
+    c = X @ uc(X, y); ne = y == 0; q = np.ones(len(K)); q[ne] = S(c[ne] + posun(c[ne], max(1, celkem - y.sum())))
+    return dict(zip(K, map(float, q))), round(auc(y, z), 3)
+
+
 def dosah_albertu(rozvoz, mista, mini, piv):
     """Pivovary, které zveřejňují seznam prodejen: jakou část Albertů s výběrem minipivovarů v dané vzdálenosti opravdu mají?"""
     meze, ma, vse = [0, 40, 60, 80, 120], np.zeros(4), np.zeros(4)
@@ -194,6 +211,9 @@ def hlavni():
     rozvoz = {k: {i: q for i, q in z.items() if i in podle_id} for k, z in rozvoz.items()}
     seznamy = {k: {podle_id[i]["ret"] for i in z} for k, z in rozvoz.items()}
     dosah_a, zprava["dosah_albertu"] = dosah_albertu(rozvoz, mista, minipivovary, piv); print("Albert podle vzdálenosti:", zprava["dosah_albertu"])
+    potvrzene = set(nacti("doplnky.json").get("albert", [])) | {k for k, z in seznamy.items() if "Albert" in z}
+    dodava, zprava["dodavatele_auc"] = dodavatele_albertu(D, K, {k for r, k in lokal if r == "Albert" and k in I}, {kk(n) for l in kauf["seznam"].values() for n in l})
+    dodava |= {k: 1.0 for k in potvrzene if k in I}
     ztrata = [n for l in kauf["seznam"].values() for n in l if kk(n) not in I]
     if ztrata: print("POZOR: pivovary Kauflandu bez záznamu:", sorted(set(ztrata)))
     out = []
@@ -241,8 +261,9 @@ def hlavni():
             # Místní výběr: jen prodejny, které ho na webu uvádějí, a jen v míře naměřené u pivovarů se seznamem prodejen.
             ma = minipivovary(m["pos"]) if lokal and m["ret"] == "Albert" else 0
             if ma:
-                for r, k in lokal:
-                    if r == m["ret"] and k in I: E[k]["lokalni"] = ma * dosah_a(d[I[k]])
+                for k, x in dodava.items():
+                    q = ma * x * dosah_a(d[I[k]])
+                    if q >= .03: E[k]["lokalni"] = q
             # Pivovar jmenuje přímo tuhle prodejnu. Kdo zveřejňuje seznam a prodejna na něm není, tam spíš nedodává.
             for k, z in rozvoz.items():
                 if k not in I: continue
