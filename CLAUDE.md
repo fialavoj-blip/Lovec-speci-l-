@@ -16,6 +16,7 @@
 python sbirac/spust.py                 # celý sběr a model (jinak denně GitHub Actions)
 python sbirac/model.py && python sbirac/zkouska.py
 python app/feed.py                     # data do náhledu appky (app/www/feed.js)
-for t in unit doba watch here prani misto poloha how zamereni verze hlaseni; do node app/test/$t.js; done
+for t in unit doba watch here prani misto poloha how zamereni verze hlaseni jistota; do node app/test/$t.js; done
 cd app && ./vydej.sh "Co je nového"    # nová verze APK, potřebuje podpisový klíč
+./vzkaz.sh "Text" 24                  # vzkaz do appky, třeba na čem se pracuje a kdy to bude
 ```

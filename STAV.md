@@ -1,6 +1,6 @@
 # Stav projektu
 
-Aktualizováno 26. 12. 2026. Venku je **verze 8.3** (versionCode 83). Rozdělaná je **verze 9.0** ve větvi `verze-9`.
+Aktualizováno 26. 12. 2026. Venku je **verze 9.0** (versionCode 90), vše je ve větvi `main`.
 
 ## O co jde
 Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkrétní piva a pivovary v okolí a šanci, že tam opravdu jsou. Musí být lepší než hledání v mapách a fungovat kdekoliv v ČR bez ručního ladění. Uživatel má Untappd, takže appka nedělá deník ani hodnocení. Autor sám Android nemá, první skutečný tester je jeho kamarád.
@@ -18,9 +18,10 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 | `osm.py`, `hospody.py`, `obce.py` | místa z OpenStreetMap (týdně) |
 | `svaz.py` | pivovary ze svazu minipivovarů, které mapa nezná; členství = doklad provozu |
 | `weby.py` → `vytez.py` | stažení a vytěžení webů obchodů, pivovarů a hospod |
-| `domaci.py` | (9.0) piva a otevírací doba z webu pivovaru |
-| `kanon.py` | (9.0) jedno pivo = jeden název |
-| `pamet.py` | (9.0) spolehlivost každého zdroje a novinky, `data/pamet.json`, `data/historie.json` |
+| `domaci.py` | piva a otevírací doba z webu pivovaru |
+| `kanon.py` | jedno pivo = jeden název |
+| `eshopy.py` | celé sortimenty e-shopů přes mapu produktů (v noci) |
+| `pamet.py` | spolehlivost každého zdroje a novinky, `data/pamet.json`, `data/historie.json` |
 | `rozvoz.py` | konkrétní prodejny řetězců, které pivovary jmenují |
 | `retezce.py`, `letaky.py`, `albert.py`, `regal.py` | sortiment, letáky, služby prodejen Albertu, kusy na regálu Beershopu |
 | `model.py` | spojí důkazy, spočítá šance, zapíše `data/app.json` |
@@ -31,26 +32,35 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 ## Co je změřené (26. 12. 2026)
 | Zdroj | Výsledek | Jak |
 |---|---|---|
-| Regál Beershopu, 3 a víc kusů | 91–99 % | pivo tam bylo i další den |
-| E-shop „skladem“, 12 ze 16 obchodů | 93–96 % po opatrném zprůměrování | totéž |
-| Klub malých pivovarů, Pivko domů, Chmelbouda | 57 %, 79 %, 89 % | totéž, proto nejsou „jisté“ |
-| Zdroje předem označené jako jisté | **99 % z 1 081 kontrol** | vždy jen s tím, co bylo známo předem |
+| Regál Beershopu, 3 a víc kusů | 99 % z 1 155 | pivo tam bylo i další den |
+| Poslední dva kusy na regálu | 83 % z 66 | totéž |
+| E-shop „skladem“, 6 obchodů, které značí i vyprodané | 96 % z 283 | totéž |
+| E-shopy, které vyprodané neznačí nebo kolísají | 86 %, ale **nic to nedokazuje** | „skladem“ tam bývá jen tlačítko do košíku |
+| Tipy předem označené jako jisté | **99 % z 1 000** | vždy jen s tím, co bylo známo předem |
 | Pivo jen vypsané na webu, bez skladu | 28 % po pivech, 16–70 % podle obchodu | obchody, které značí i vyprodané |
-| Pivovar uvádí obchod mezi odběrateli | 43 % (69 dvojic) | proti webu obchodu |
+| Pivovar s otevírací dobou a aktivitou za poslední rok | 13 ze 14 žije | Pivní deníček nebo datum na vlastním webu |
+| Pivovar bez důkazu provozu | asi 7 z 9, z toho 2 vedené jako zavřené | Pivní deníček |
+| Co hospoda uvádí na webu | 8 z 34 (dolní mez) | zápis v Deníčku do 90 dnů |
+| Pivo z nabídky pivovaru | 6 z 26, čekali jsme 6,2 | totéž |
+| Otevírací doba z webu proti mapě | 94 % shoda | 95 pivovarů |
+| Pivovar uvádí obchod mezi odběrateli | 43 % z 69 | proti webu obchodu |
 | Místní pivovar v Albertu s výběrem minipivovarů | do 40 km 25–28 %, 40–60 km 8–10 %, nad 80 km 0 | 11 pivovarů se seznamem prodejen |
 | Naučený odhad neznámého obchodu | AUC 0,91, dobře kalibrovaný | naslepo po obchodech |
-| Mapa hospod proti webu hospody | 19 z 21 | |
 
-**Předpoklady (nezměřené):** leták 70 %, sortiment řetězce 50 %, pivo na webu hospody 55 %, pivovar s živým webem 80 %, s otevírací dobou 92 %, bez důkazu provozu 50 %, piva z nabídky pivovaru.
+„Bylo tam i další den“ znamená podle skladu obchodu. Fyzicky to nikdo neověřoval, to umí jen hlášení uživatele.
+
+**Předpoklady (nezměřené):** leták 70 %, sortiment řetězce 50 %, prodejna jmenovaná pivovarem 70 %, mapa hospod 50 %. Vzorek z Deníčku je malý (88 podniků), čísla z něj ber s rezervou.
 
 ## Rozhodnutí a proč
-- „Skoro jistě“ jen u měřených zdrojů nad 90 %, všechno ostatní je „Možná“. Upozornění chodí jen ze skupiny „Skoro jistě“ (u vlastních přání stačí 65 %).
+- „Skoro jistě“ jen u měřených zdrojů nad 90 %, a u e-shopu jen když prokazatelně značí i vyprodané, všechno ostatní je „Možná“. Upozornění chodí jen ze skupiny „Skoro jistě“ (u vlastních přání stačí 65 %).
 - Šance se spojují jako P = 1 − součin(1 − pᵢ); bez měřeného zdroje nejvýš 85 %.
 - Řazení podle ceny jednoho úspěchu (cesta + námaha) / šance, takže jistá pivotéka o kus dál porazí nejistý supermarket za rohem.
 - Nejvýš 3 upozornění denně, z toho jedno vyhrazené pro přání.
 - Pivní deníček slouží jen jako doplněk na požádání a jako měřítko na vzorku. Data se neukládají, `Crawl-delay` je 20 s.
 
 **Vynechané zdroje:** Untappd (podmínky zakazují stahování i vlastní databázi piv; oficiální API vyžaduje klíč), Tesco, Makro, Wolt, BeerGeek a web Kauflandu (zákaz robotů), Globus po prodejnách (robots.txt), foodora (odmítla robota). Adresář pivnici.cz jen ke kontrole děr, nekopírovat.
+
+**Hlas appky** (`app/www/texty.js`): věcný, nadhled jen na čtyřech místech, kde si appka dělá legraci ze sebe. Uživatel si vtipy na povel nepřeje.
 
 ## Chyby, ze kterých plyne pojistka
 - Raven (Plzeň) svítil v pražských Albertech, protože seznam minipivovarů platil pro všechny prodejny.
@@ -59,14 +69,19 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 - Výpadek webu řetězce smazal jeho sortiment; teď platí poslední známý.
 - Obrazovka zjišťování polohy visela bez odpovědi telefonu; má pojistku 18 s.
 
-## Rozdělané: verze 9.0 (větev `verze-9`)
-- [x] sloučení názvů, spolehlivost zdrojů, novinky, piva a otevírací doby pivovarů
-- [x] appka: Skoro jistě / Možná, nejbližší jistota, novinky, svátky, „Vidím pivo, které tu nemáš“
-- [ ] měření pivovarů a hospod proti Pivnímu deníčku (vzorek 88 podniků) a naladění předpokladů
-- [ ] opravit testy `unit`, `hlaseni`, `verze` na nové chování, přidat testy nových funkcí
-- [ ] obrazovka „Jak to vím?“ podle nových měření
-- [ ] druhý denní sběr skladu (odpoledne)
-- [ ] vydat 9.0, aktualizovat náhled a složku pro testera
+## Co běží samo
+- `sber.yml`: 11:23 UTC celý sběr, 15:23 UTC jen sklad a regál.
+- `eshopy.yml`: 0:17 UTC, až 5 hodin, projde celé e-shopy produkt po produktu (`eshopy.py`). Stav drží mezipaměť GitHubu (`.eshopy`), výsledek `data/eshopy.json`. První průchod spuštěn 26. 12. 2026. Obchod se do „skoro jistě“ dostane, až když má v datech aspoň 3 vyprodaná piva a 15 pozorování s výdrží 90 %.
+- `./vzkaz.sh "Text" [hodin]`: krátký vzkaz do appky (od verze 9.0). Repozitář je veřejný, žádná jména.
+
+## Další kroky
+1. Zkontrolovat první noční průchod: kolik e-shopů přibylo, jestli nepřibyly duplicity a jestli „jisté“ dál drží 90 %.
+2. Untappd (nápad uživatele), oficiální cesty bez stahování jejich webu:
+   - osobní RSS kanál (Účet → View your RSS feed): kdyby existoval, appka by sama poznala „tohle jsem měl a kde“; adresa kanálu je soukromá, zůstala by jen v telefonu;
+   - export historie (jen Untappd Insider, CSV/JSON): jednorázový import, chuťový profil a štítek „už jsi měl“;
+   - API nové žádosti podle posledních zpráv nepřijímá.
+   Čeká se na informaci, co z toho tester má.
+3. Vyhodnotit hlášení testera po dvou týdnech. Do té doby neměnit čísla kvůli jednotlivým hlášením.
 
 ## Nápady na potom
 - Vyhodnotit hlášení testera (Hlídání → Poslat hlášení): hlavně supermarkety a hospody, tam měřítko chybí.
