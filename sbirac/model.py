@@ -190,7 +190,7 @@ def hlavni():
     # Přehled zdrojů pro "Jak to vím?": [název, kolik případů, jak často to sedělo, jestli to stačí na "skoro jistě"]
     pm = nacti("pamet.json") or {"sklad": {}, "regal": {}}
     def soucet(t, ano): z = [x for k, x in pm[t].items() if (jisty_obchod(pm, k) if t == "sklad" else je_jisty(x)) == ano]; n = sum(x[0] for x in z); return [round(n), round(sum(x[1] for x in z) / n, 2), int(ano)] if n >= 15 else None
-    prehled = [["Spočítané kusy na regálu, 3 a víc", soucet("regal", True)], ["Skladem v e-shopu, prověřené obchody", soucet("sklad", True)], ["Poslední dva kusy na regálu", soucet("regal", False)], ["Skladem v e-shopu, ostatní obchody", soucet("sklad", False)],
+    prehled = [["Spočítané kusy na regálu, 3 a víc", soucet("regal", True)], ["Skladem v e-shopu, prověřené obchody", soucet("sklad", True)], ["Poslední dva kusy na regálu", soucet("regal", False)], ["Ostatní e-shopy, hlavně ty, co neznačí vyprodané", soucet("sklad", False)],
                ["Pivo jen vypsané na webu obchodu", [sum(len(p) for p in D["piva"].values() if sum(x[3] is not None for x in p) >= 8 and any(x[3] == 0 for x in p)), SILA["web_pivo"], 0]]]
     zprava["zdroje"] = [[n, *x] for n, x in prehled if x]
     kk = lambda n: STEJNE.get(klic(n), klic(n))

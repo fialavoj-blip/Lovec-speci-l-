@@ -175,11 +175,11 @@ def hlavni():
                 if oh: doby[w] = oh
                 if roz: rozl[w] = roz
     # Noční průchod celými e-shopy (eshopy.py) zná sortiment úplněji než běžných 30 stránek
-    h_ = lambda w: urllib.parse.urlsplit(w).netloc.removeprefix("www."); cele = (nacti("eshopy.json") or {}).get("obchody", {}); pouzito = 0
+    h_ = lambda w: urllib.parse.urlsplit(w).netloc.removeprefix("www."); cele = (nacti("eshopy.json") or {}).get("obchody", {}); pouzito, pokryti = 0, {}
     for w in {m["web"] for m in mista if m["web"] and m["typ"] != "retez"}:
         x = cele.get(h_(w))
         if not x or time.time() - x["cas"] > 40 * 3600 or not (x["piva"] or x["vyprodanych"]): continue
-        zna = {bez(z[0]) for z in x["piva"]}; pouzito += 1
+        zna = {bez(z[0]) for z in x["piva"]}; pouzito += 1; pokryti[w] = "cele" if x["proslo"] >= .9 * x["mapa"] else "castecne"
         piva[w] = x["piva"] + [z for z in piva.get(w, []) if bez(z[0]) not in zna and (z[3] != 1 or x["proslo"] < .6 * x["mapa"])]
         obch[w] = dict(collections.Counter(obch.get(w, {})) + collections.Counter(z[1] for z in x["piva"])); rozl[w] = max(rozl.get(w, 0), x["vyprodanych"])
     print("celých e-shopů:", pouzito)
@@ -203,7 +203,7 @@ def hlavni():
             vlastni = urllib.parse.urlsplit(p["web"]).netloc.removeprefix("www.")
             r, mi, me, sb = pivovar(s, {k: v for k, v in podle_webu.items() if k != vlastni}, jmeno, mesta)
             if r or mi or me or sb: dod[p["k"]] = {"ret": sorted(r), "mista": sorted(mi), "mesta": sorted(me)[:80], "sebou": sb}
-    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "vari": vari, "doby": doby, "rozlisuje": rozl, "cerstve": sorted(cerstve), "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
+    uloz("dukazy.json", {"cas": int(time.time()), "obchody": {w: c for w, c in obch.items() if c}, "piva": {w: p for w, p in piva.items() if p}, "dodavky": dod, "hospody": hosp, "vari": vari, "doby": doby, "rozlisuje": rozl, "pokryti": pokryti, "cerstve": sorted(cerstve), "zive": sorted(zive), "cizi": sorted(set(cizi) | {k for k in (nacti("dukazy.json") or {}).get("cizi", []) if k in piv and not piv[k]["web"]})})
     print(round(time.time() - t0), "s; obchody s pivovary", sum(bool(c) for c in obch.values()), "/", len(obch), "; piv", sum(map(len, piva.values())), "; pivovary s odběrateli", len(dod), "; hospody s pivovary", len(hosp))
     return obch, piva, dod
 

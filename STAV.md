@@ -1,6 +1,6 @@
 # Stav projektu
 
-Aktualizováno 26. 12. 2026. Venku je **verze 9.0** (versionCode 90), vše je ve větvi `main`.
+Aktualizováno 27. 12. 2026. Venku je **verze 9.0** (versionCode 90), vše je ve větvi `main`.
 
 ## O co jde
 Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkrétní piva a pivovary v okolí a šanci, že tam opravdu jsou. Musí být lepší než hledání v mapách a fungovat kdekoliv v ČR bez ručního ladění. Uživatel má Untappd, takže appka nedělá deník ani hodnocení. Autor sám Android nemá, první skutečný tester je jeho kamarád.
@@ -35,8 +35,8 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 | Regál Beershopu, 3 a víc kusů | 99 % z 1 155 | pivo tam bylo i další den |
 | Poslední dva kusy na regálu | 83 % z 66 | totéž |
 | E-shop „skladem“, 6 obchodů, které značí i vyprodané | 96 % z 283 | totéž |
-| E-shopy, které vyprodané neznačí nebo kolísají | 86 %, ale **nic to nedokazuje** | „skladem“ tam bývá jen tlačítko do košíku |
-| Tipy předem označené jako jisté | **99 % z 1 000** | vždy jen s tím, co bylo známo předem |
+| E-shopy, které vyprodané neznačí nebo kolísají | 96 %, ale **nic to nedokazuje** | „skladem“ tam bývá jen tlačítko do košíku |
+| Tipy předem označené jako jisté | **99 % z 1 428**, čtyři dny po sobě 98,7–99,7 % | vždy jen s tím, co bylo známo předem |
 | Pivo jen vypsané na webu, bez skladu | 28 % po pivech, 16–70 % podle obchodu | obchody, které značí i vyprodané |
 | Pivovar s otevírací dobou a aktivitou za poslední rok | 13 ze 14 žije | Pivní deníček nebo datum na vlastním webu |
 | Pivovar bez důkazu provozu | asi 7 z 9, z toho 2 vedené jako zavřené | Pivní deníček |
@@ -67,6 +67,7 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 - Zvíkov chyběl, protože ho mapa vede jako restauraci. Klášterní pivovary vyřazoval filtr velkopivovaru Klášter.
 - Domény několika zavřených pivovarů převzal hazard; kontroluje `vytez.cizi_web`.
 - Výpadek webu řetězce smazal jeho sortiment; teď platí poslední známý.
+- Změna zdroje dat u obchodu není změna sortimentu: `pamet.py` při přechodu na úplný průchod začíná měřit znovu a nic nehlásí jako novinku. Piva se mezi dny porovnávají podle totožnosti (`kanon.totez`), ne podle zápisu.
 - Obrazovka zjišťování polohy visela bez odpovědi telefonu; má pojistku 18 s.
 
 ## Co běží samo
@@ -75,7 +76,7 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 - `./vzkaz.sh "Text" [hodin]`: krátký vzkaz do appky (od verze 9.0). Repozitář je veřejný, žádná jména.
 
 ## Další kroky
-1. Zkontrolovat první noční průchod: kolik e-shopů přibylo, jestli nepřibyly duplicity a jestli „jisté“ dál drží 90 %.
+1. První noční průchod e-shopů proběhl 26.–27. 12.: 22 e-shopů, asi 1 370 piv skladem (předtím 232). Do „skoro jistě“ se nové obchody (hlavně Betelné škopek, Pivotéka.cz, Klub malých pivovarů, Pivkodomu, Drink & Wine) můžou dostat nejdřív 28. 12. po poledním sběru, až bude mít nový zdroj první vlastní měření. Zkontrolovat, že se tak stalo a že jisté tipy drží 90 %. Šest obchodů skončilo po 30–50 stránkách kvůli ochraně proti rychlému čtení; od 27. 12. sběrač zpomaluje (`eshopy.Tempo`), ověřit příští noc.
 2. Untappd: **odloženo.** Osobní RSS kanál už v nastavení účtu není (ověřeno na běžném účtu 26. 12. 2026), API nové žádosti podle posledních zpráv nepřijímá, stahování webu zakazují podmínky. Zbývá jen export historie (placený Insider, CSV/JSON) jako jednorázový import. Stavět, až když ho tester opravdu bude mít. Mezitím funguje odkaz „Najít na Untappd“ a sdílení piva do Lovce.
 3. Vyhodnotit hlášení testera po dvou týdnech. Do té doby neměnit čísla kvůli jednotlivým hlášením.
 
