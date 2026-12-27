@@ -5,9 +5,9 @@ a do data/eshopy.json zapíše, co je právě skladem a kolik vyprodaných kusů
 
   python sbirac/eshopy.py --minut 300              noční průchod: nové a dlouho neviděné produkty
   python sbirac/eshopy.py --minut 10 --jen-sklad   rychlé obnovení toho, co bylo skladem"""
-import collections, concurrent.futures as cf, gzip, html, json, re, sys, time, urllib.parse, urllib.request
+import collections, concurrent.futures as cf, gzip, html, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
-from spolecne import UA, bez, nacti, smim, stahni, uloz
+from spolecne import UA, _get, bez, nacti, smim, uloz
 from vytez import CENA, NENI, cisti, objem, radky, seznam, vzory
 from weby import CIZI
 
@@ -16,7 +16,7 @@ PIVO = re.compile(r"pivo|piva|ipa\b|ipa-|lezak|stout|-ale\b|ale-|sour|porter|\d\
 NE = re.compile(r"blog|clan(?:ek|ky)|novink|aktual|recept|kontakt|sklenic|trick|poukaz|darkov|kategorie|category|/tag/|stitek|znacka|vyrobce|nealko|vino|rum-|whisk|vodka|gin-|likér|liker|\.(?:jpe?g|png|webp|pdf)$|/(?:en|de|sk|pl)/")
 DOSTUP = re.compile(r"(?i)\"availability\"\s*:\s*\"[^\"]*?(InStock|OutOfStock|PreOrder|SoldOut|LimitedAvailability|BackOrder|Discontinued)|itemprop=[\"']availability[\"'][^>]*?(InStock|OutOfStock|SoldOut|LimitedAvailability)|availability[\"'][^>]*content=[\"']\s*(in ?stock|out ?of ?stock|instock|outofstock)")
 SKL = re.compile(r"(?i)\bskladem\b(?!\s*(?:není|0\b))|\bna sklad[ěe]\b|\bihned k (?:odeslání|odběru)|\d+\s*ks skladem")
-ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b")
+ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b|whisk|\brum\b|vodka|\bgin\b|likér|palírna|chivas|\byears\b|\d{2} ?y\.?o\b|expirac")
 host = lambda u: urllib.parse.urlsplit(u).netloc.removeprefix("www.")
 
 
@@ -60,7 +60,8 @@ def produkt(h, u, V, SL):
     if not n or re.search(r"\d\s*°", t1) and not re.search(r"\d\s*°", n): n = t1 or n
     n = cisti(re.sub(r"\s+", " ", html.unescape(n or "")))
     n = re.sub(r"(?<=[A-Za-zÀ-ž])(\d{1,2}(?:,\d)?\s*°)", r" \1", n)
-    if not re.search(r"\d\s*°", n): n = re.sub(r"(?<![\d,.#])([7-9]|[12]\d|30)(?![\d,.]|\s*(?:%|ks|let|l\b|ml|cl|x\b))", r"\1°", n, count=1)      # "Polička 12 Záviš" -> 12°
+    n = re.sub(r"(?i)^výprodej\W+", "", re.sub(r"°(?=[A-Za-zÀ-ž])", "° ", n))
+    if not re.search(r"\d\s*°", n): n = re.sub(r"(?<![\d,.#])([7-9]|[12]\d|30)(?![\d,.]|\s*(?:%|ks|let|l\b|ml|cl|x\s?\d|x\b))", r"\1°", n, count=1)      # "Polička 12 Záviš" -> 12°
     if not 5 < len(n) < 95 or ODPAD.search(n) or re.search(r"(?i)\bpivo v\b|\bpiva\b|a\. ?s\.$|s\. ?r\. ?o", n): return None
     zn = " ".join(re.findall(r'"brand"\s*:\s*(?:\{[^{}]*?"name"\s*:\s*)?"([^"]{3,50})"', ld)[:1]); cesta = re.sub(r"[-_/]+", " ", urllib.parse.unquote(urllib.parse.urlsplit(u).path))
     k = next((k for k, z, volny, prisny in V if volny.search(n)), None) or next((k for k, z, volny, _ in V if zn and volny.search(zn)), None)
@@ -81,6 +82,26 @@ def produkt(h, u, V, SL):
     return [n, k, int(c[1]) if c and 15 <= int(c[1]) <= 900 else 0, sk, objem(n, t1, okoli[:600])]
 
 
+class Tempo:
+    """Ohleduplné čtení jednoho webu. Odmítnutí (403, 429, 503) bereme jako prosbu o zpomalení: pauza a delší rozestup, napotřetí na dnešek konec"""
+    ROZESTUP, PAUZA = (1.2, 4, 8), (60, 240)
+
+    def __init__(self): self.stupen, self.posledni, self.konec = 0, 0.0, False
+
+    def stahni(self, u, konec):
+        if self.konec or not smim(u): return None
+        while True:
+            time.sleep(max(0, self.posledni + self.ROZESTUP[self.stupen] - time.time())); self.posledni = time.time()
+            try:
+                a, t, typ = _get(u); return (a, t) if "html" in typ else None
+            except urllib.error.HTTPError as e:
+                if e.code not in (403, 429, 503): return None
+                if self.stupen == 2: self.konec = True; return None
+                time.sleep(min(self.PAUZA[self.stupen], max(0, konec - time.time()))); self.stupen += 1
+                if time.time() >= konec: self.konec = True; return None
+            except Exception: return None
+
+
 def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
     f = STAV / (re.sub(r"[^a-z0-9.-]", "_", host(web)) + ".json"); S = json.loads(f.read_text()) if f.exists() else {"mapa": {}, "cas_mapy": 0, "p": {}}
     ted = time.time()
@@ -88,6 +109,9 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         m = mapa(web, slugy)
         if m: S["mapa"], S["cas_mapy"] = m, ted
     P = S["p"]
+    # Obchod, který o skladu nic neříká, nemá smysl procházet dál; jednou za měsíc zkusíme, jestli se to nezměnilo
+    zna = sum(bool(x[1]) and x[1][3] is not None for x in P.values())
+    if len(P) > 300 and zna < .02 * len(P) and ted - max(x[0] for x in P.values()) < 30 * 86400: strop = 0
     sklad = [u for u, x in P.items() if x[1] and x[1][3] == 1 and ted - x[0] > (3 if jen_sklad else 10) * 3600]
     if jen_sklad: fronta = sklad
     else:
@@ -95,10 +119,11 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         zmena = lambda u: S["mapa"].get(u, "") > time.strftime("%Y-%m-%d", time.gmtime(P[u][0]))
         znovu = sorted((u for u, x in P.items() if u in S["mapa"] and not (x[1] and x[1][3] == 1) and (ted - x[0] > (6 if x[1] else 30) * 86400 or zmena(u))), key=lambda u: P[u][0])
         fronta = sklad + nove + znovu
-    n = chyb = 0
+    n = chyb = 0; tempo = Tempo()
     for u in fronta[:strop]:
-        if time.time() > konec or chyb > 12: break
-        r = stahni(u, 1.2)
+        if time.time() > konec or chyb > 12 or tempo.konec: break
+        r = tempo.stahni(u, konec)
+        if tempo.konec: break
         if not r:
             chyb += 1; x = P.get(u)
             if x: x[2] = x[2] + 1 if len(x) > 2 else x.append(1) or 1
@@ -109,7 +134,7 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         if n % 50 == 0: STAV.mkdir(exist_ok=True); f.write_text(json.dumps(S, ensure_ascii=False))
     STAV.mkdir(exist_ok=True); f.write_text(json.dumps(S, ensure_ascii=False))
     piva = [x[1] for x in P.values() if x[1] and x[1][3] == 1 and time.time() - x[0] < 40 * 3600]
-    return {"cas": round(max([x[0] for x in P.values()] or [0])), "mapa": len(S["mapa"]), "proslo": len(P), "vyprodanych": sum(bool(x[1]) and x[1][3] == 0 for x in P.values()), "bez_udaje": sum(bool(x[1]) and x[1][3] is None for x in P.values()), "piva": sorted(piva)}, n
+    return {"cas": round(max([x[0] for x in P.values()] or [0])), "mapa": len(S["mapa"]), "proslo": len(P), "vyprodanych": sum(bool(x[1]) and x[1][3] == 0 for x in P.values()), "bez_udaje": sum(bool(x[1]) and x[1][3] is None for x in P.values()), "piva": sorted(piva)}, n, tempo.stupen + tempo.konec
 
 
 def hlavni():
@@ -126,10 +151,10 @@ def hlavni():
         B = {ex.submit(obchod, w, konec, jen, V, slugy, strop, SL): (h, w) for h, w in W.items()}
         for b in cf.as_completed(B):
             h, w = B[b]
-            try: r, n = b.result()
+            try: r, n, brzda = b.result()
             except Exception as e: print("chyba", h, repr(e)[:120]); continue
             if r["proslo"] and (r["piva"] or r["vyprodanych"]): vys[h] = r
-            if n: print(f"{h}: {n} stránek, v mapě {r['mapa']}, prošlo {r['proslo']}, skladem {len(r['piva'])}, vyprodaných {r['vyprodanych']}, bez údaje {r['bez_udaje']}", flush=True)
+            if n or brzda: print(f"{h}: {n} stránek{['', ', zpomaleno na 4 s', ', zpomaleno na 8 s', ', web nás odmítl, dnes konec'][brzda]}, v mapě {r['mapa']}, prošlo {r['proslo']}, skladem {len(r['piva'])}, vyprodaných {r['vyprodanych']}, bez údaje {r['bez_udaje']}", flush=True)
             uloz("eshopy.json", {"cas": round(time.time()), "obchody": dict(sorted(vys.items()))})
     print("hotovo za", round((time.time() - t) / 60), "min,", len(vys), "e-shopů, skladem", sum(len(x["piva"]) for x in vys.values()), "piv")
 
