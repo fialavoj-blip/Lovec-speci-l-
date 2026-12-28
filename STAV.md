@@ -40,9 +40,9 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 |---|---|---|
 | Regál Beershopu, 3 a víc kusů | 99 % z 1 155 | pivo tam bylo i další den |
 | Poslední dva kusy na regálu | 83 % z 66 | totéž |
-| E-shop „skladem“, 6 obchodů, které značí i vyprodané | 96 % z 283 | totéž |
-| E-shopy, které vyprodané neznačí nebo kolísají | 96 %, ale **nic to nedokazuje** | „skladem“ tam bývá jen tlačítko do košíku |
-| Tipy předem označené jako jisté | **99 % z 1 428**, čtyři dny po sobě 98,7–99,7 % | vždy jen s tím, co bylo známo předem |
+| E-shop „skladem“, prověřené obchody, které značí i vyprodané | 95 % z 489 | totéž |
+| E-shopy, které vyprodané neznačí nebo kolísají | 98 %, ale **nic to nedokazuje** | „skladem“ tam bývá jen tlačítko do košíku |
+| Tipy předem označené jako jisté | **99 % z 1 800**, pět dní po sobě 98,7–99,7 % | vždy jen s tím, co bylo známo předem |
 | Pivo jen vypsané na webu, bez skladu | 28 % po pivech, 16–70 % podle obchodu | obchody, které značí i vyprodané |
 | Pivovar s otevírací dobou a aktivitou za poslední rok | 13 ze 14 žije | Pivní deníček nebo datum na vlastním webu |
 | Pivovar bez důkazu provozu | asi 7 z 9, z toho 2 vedené jako zavřené | Pivní deníček |
@@ -74,6 +74,8 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 - Domény několika zavřených pivovarů převzal hazard; kontroluje `vytez.cizi_web`.
 - Výpadek webu řetězce smazal jeho sortiment; teď platí poslední známý.
 - Změna zdroje dat u obchodu není změna sortimentu: `pamet.py` při přechodu na úplný průchod začíná měřit znovu a nic nehlásí jako novinku. Piva se mezi dny porovnávají podle totožnosti (`kanon.totez`), ne podle zápisu.
+- Sklad se četl od prvního výskytu názvu na stránce, tedy často z menu nebo z podobných produktů. Teď platí první údaj za skutečným nadpisem (`eshopy.produkt`). Sudy a „na objednání“ nejsou pivo skladem. Po každé opravě čtení zvýšit `eshopy.CTENI`: nejasné stránky se přečtou hned a `pamet.py` změnu nezapočítá obchodu jako chybu.
+- Mapa webu obsahuje i smazané produkty; 404 se odškrtne, jinak se průchod každou noc zasekl na stejném místě.
 - Obrazovka zjišťování polohy visela bez odpovědi telefonu; má pojistku 18 s.
 - Obora v Táboře svítila stejně slabě jako prodejna uprostřed Prahy. Průměr přes různě velká města není vlastnost prodejny; `zkouska.py` hlídá, že nejbližší prodejny mají výrazně víc než vzdálenější.
 - Stránka otevřená ze souboru (`file://`) má v Chromiu občas prázdnou paměť, v pokusu 2 až 5 z 12 otevření, přes webovou adresu ani jednou. Appka v telefonu se otevírá také ze souboru, takže to nejspíš vysvětluje dřívější mizení nastavení. Nastavení a hlášení drží záloha v Androidu, ale „Později“ u nové verze a zavřený vzkaz se můžou ukázat znovu.
@@ -84,7 +86,8 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 - `./vzkaz.sh "Text" [hodin]`: krátký vzkaz do appky (od verze 9.0). Repozitář je veřejný, žádná jména.
 
 ## Další kroky
-1. První noční průchod e-shopů proběhl 26.–27. 12.: 22 e-shopů, asi 1 370 piv skladem (předtím 232). Do „skoro jistě“ se nové obchody (hlavně Betelné škopek, Pivotéka.cz, Klub malých pivovarů, Pivkodomu, Drink & Wine) můžou dostat nejdřív 28. 12. po poledním sběru, až bude mít nový zdroj první vlastní měření. Zkontrolovat, že se tak stalo a že jisté tipy drží 90 %. Šest obchodů skončilo po 30–50 stránkách kvůli ochraně proti rychlému čtení; od 27. 12. sběrač zpomaluje (`eshopy.Tempo`), ověřit příští noc.
+1. **E-shopy, stav 28. 12.:** jistých piv v obchodech 555 (27. 12. jich bylo 347). Nově jisté: Betelné škopek (Brno), Pivotéka.cz (Olomouc), Klub malých pivovarů (Plzeň). Domácí pivotéka (Uherské Hradiště) a Expres nápoje (Liberec) přešly na úplný průchod a měří se znovu, vrátit se můžou nejdřív 29. 12. po poledním sběru; JASO CC (Brno) také, dřív jsme u něj nepoznali „na objednání“. Ověřit i to, že Pivní ochutnávka už projde celá.
+   **Nabízí se:** Rojal (eshop.rojal.cz) píše u každého piva kusy zvlášť pro sedm prodejen: Uherský Brod, Uherské Hradiště, Kroměříž, Kyjov, Valašské Meziříčí, Zlín, Opava. Zatím se to nečte a sklad se přisuzuje jen Kyjovu, takže je správně jen „Možná“. Byl by to první doklad pro menší města na Moravě.
 2. Untappd: **odloženo.** Osobní RSS kanál už v nastavení účtu není (ověřeno na běžném účtu 26. 12. 2026), API nové žádosti podle posledních zpráv nepřijímá, stahování webu zakazují podmínky. Zbývá jen export historie (placený Insider, CSV/JSON) jako jednorázový import. Stavět, až když ho tester opravdu bude mít. Mezitím funguje odkaz „Najít na Untappd“ a sdílení piva do Lovce.
 3. Od testera si vyžádat hlášení s řádkem `POLOHA` a zjistit, proč mu poloha nešla.
 4. Zvážit otevírání stránky v appce přes `https://appassets.androidplatform.net/` místo `file://` (spolehlivější paměť). Pozor, se změnou adresy se paměť stránky vyprázdní, takže se musí spolehlivě obnovit ze zálohy.

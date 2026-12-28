@@ -16,7 +16,8 @@ PIVO = re.compile(r"pivo|piva|ipa\b|ipa-|lezak|stout|-ale\b|ale-|sour|porter|\d\
 NE = re.compile(r"blog|clan(?:ek|ky)|novink|aktual|recept|kontakt|sklenic|trick|poukaz|darkov|kategorie|category|/tag/|stitek|znacka|vyrobce|nealko|vino|rum-|whisk|vodka|gin-|likér|liker|\.(?:jpe?g|png|webp|pdf)$|/(?:en|de|sk|pl)/")
 DOSTUP = re.compile(r"(?i)\"availability\"\s*:\s*\"[^\"]*?(InStock|OutOfStock|PreOrder|SoldOut|LimitedAvailability|BackOrder|Discontinued)|itemprop=[\"']availability[\"'][^>]*?(InStock|OutOfStock|SoldOut|LimitedAvailability)|availability[\"'][^>]*content=[\"']\s*(in ?stock|out ?of ?stock|instock|outofstock)")
 SKL = re.compile(r"(?i)\bskladem\b(?!\s*(?:není|0\b))|\bna sklad[ěe]\b|\bihned k (?:odeslání|odběru)|\d+\s*ks skladem")
-ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b|whisk|\brum\b|vodka|\bgin\b|likér|palírna|chivas|\byears\b|\d{2} ?y\.?o\b|expirac")
+ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b|whisk|\brum\b|vodka|\bgin\b|likér|palírna|chivas|\byears\b|\d{2} ?y\.?o\b|expirac|\bpack\b|^(?:plechovkové|lahvové|sudové|točené|čepované) pivo$")
+PRYC = "pryc"
 CTENI = 2      # zvýšit při každé opravě produkt(), která mění údaj o skladu
 TEDNE = re.compile(NENI.pattern + r"|\bna (?:objednání|objednávku|dotaz)\b|\bod objednání\b|\bskladem do \d+ (?:prac\w* )?dn")      # "skladem do 10 dnů od objednání" není pivo, pro které se dá dojít
 SUD = re.compile(r"(?i)\b(sud(y|ek|ov[éýá])?|soud(ek|ky|kov[éýá])?|kegy?)\b")
@@ -99,6 +100,7 @@ class Tempo:
             try:
                 a, t, typ = _get(u); return (a, t) if "html" in typ else None
             except urllib.error.HTTPError as e:
+                if e.code in (404, 410): return PRYC
                 if e.code not in (403, 429, 503): return None
                 if self.stupen == 2: self.konec = True; return None
                 time.sleep(min(self.PAUZA[self.stupen], max(0, konec - time.time()))); self.stupen += 1
@@ -132,6 +134,7 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         if time.time() > konec or chyb > 12 or tempo.konec: break
         r = tempo.stahni(u, konec)
         if tempo.konec: break
+        if r == PRYC: P[u] = [round(time.time()), None]; n += 1; continue      # smazaný produkt, který v mapě webu zůstal; za měsíc se zkusí znovu
         if not r:
             chyb += 1; x = P.get(u)
             if x: x[2] = x[2] + 1 if len(x) > 2 else x.append(1) or 1

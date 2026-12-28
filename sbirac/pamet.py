@@ -29,6 +29,7 @@ def pridej(M, D, R, jmena):
     sklad = {w: sorted({bez(x[0]) for x in p if x[3] == 1}) for w, p in D["piva"].items()}
     zminky = {w: sorted({bez(x[0]) for x in p if x[3] != 0}) for w, p in D["piva"].items()}
     regal = {x[5]: [x[2], x[3]] for x in (R or {"piva": []})["piva"]}
+    znacil = dict(M.get("rozlisuje") or {})
     for w, n in D.get("rozlisuje", {}).items(): M.setdefault("rozlisuje", {})[w] = max(n, M["rozlisuje"].get(w, 0) if "rozlisuje" in M else 0)
     # Přechod obchodu na úplný průchod produktů je jiný zdroj: dosavadní měření pro něj neplatí a nic z toho, co teď uvidíme poprvé, není novinka
     prechod = set()
@@ -38,10 +39,12 @@ def pridej(M, D, R, jmena):
             for t in ("sklad", "zminky"): ((M.get("minule") or {}).get(t) or {}).pop(w, None)
         if w in prechod or r == "castecne": M["videno"].setdefault(w, {"od": dnes, "piva": {}})["od"] = dnes
     otisk = lambda w, jen: [[bez(x[0]), x[1]] for x in D["piva"].get(w, []) if (x[3] == 1 if jen else x[3] != 0)]
-    # Po opravě čtení stránek (eshopy.CTENI) se nabídka změní, i když se v obchodě nic nestalo: včerejšek nahradíme dneškem, naměřená spolehlivost zůstává
+    # Po opravě čtení stránek (eshopy.CTENI) se nabídka změní, i když se v obchodě nic nestalo: včerejšek nahradíme dneškem, naměřená spolehlivost zůstává.
+    # Výjimka: obchod, u kterého jsme dřív vyprodané neviděli, dostal výdrž zadarmo a musí začít znovu
     for w, c in D.get("cteni", {}).items():
         if M.setdefault("cteni", {}).get(w, 1) != c and w not in prechod:
             if w in M["videno"]: M["videno"][w]["od"] = dnes
+            if znacil.get(w, 0) < 3: M["sklad"].pop(w, None); M["zminky"].pop(w, None)
             for t, jen in (("sklad", True), ("zminky", False)):
                 if M.get("minule") and w in M["minule"][t]: M["minule"][t][w] = otisk(w, jen)
         M["cteni"][w] = c
