@@ -45,6 +45,14 @@ Meze: naslepo model nepozná, který z neznámých obchodů je lepší. Regál z
 
 Měli a Neměli zůstávají v telefonu a upravují šanci na místě a slaběji v celém řetězci. „Poslat hlášení“ v záložce Hlídání předá textový výpis systémovému sdílení. Řádek `MĚLI | pivo | místo | id | tip 50 % | datum` stačí k porovnání předpovědi se skutečností. Hodnocení piv appka nedělá, od toho je Untappd.
 
+## Sdílení
+
+„Sdílet“ v detailu, u seznamu i u hledání předá systému čitelný text: pivo, místa s adresou, jistotu a u detailu odkaz do mapy (`app/www/sdileni.js`). Vzdálenosti v něm nejsou, protože by z nich šlo dopočítat, kde člověk stojí; obec nebo čtvrť, kolem které se hledalo, tam u seznamu je.
+
+## Poloha
+
+`Kde.java` nenechá člověka čekat: poslední známou polohu do 2 hodin ukáže hned a zpřesní ji na pozadí, jinak se ozve do 12 s a hledá dál, celkem minutu. Stav polohy v telefonu (zdroje, povolení, poslední pokus, bez souřadnic) je dole v záložce Hlídání a v hlášení na řádku `POLOHA`.
+
 ## Upozornění
 
 Společný strop (`Moves.allow`): nejvýš 3 denně, běžné tipy nejvýš 2 s rozestupem 2 hodin, zbytek patří hledaným pivům.
@@ -59,7 +67,7 @@ Společný strop (`Moves.allow`): nejvýš 3 denně, běžné tipy nejvýš 2 s 
 pip install numpy && python sbirac/spust.py --vse
 ```
 
-Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni verze jistota; do node app/test/$t.js; done` (potřebují Playwright) a `app/test/MovesTest.java`. APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
+Testy: `for t in unit poloha here watch how hlaseni misto doba prani zamereni verze jistota sdileni; do node app/test/$t.js; done` (potřebují Playwright), `app/test/MovesTest.java` a `app/test/android/spust.sh` (poloha na knihovnách Androidu, potřebuje Maven). APK: `app/build.sh`. Podpisový klíč `key.jks` a heslo `key.pass` do repository nepatří.
 
 ## Vydání nové verze
 

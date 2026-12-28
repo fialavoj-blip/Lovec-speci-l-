@@ -29,7 +29,7 @@ volatile boolean ready;final long born=System.currentTimeMillis();WebView w;fina
   @JavascriptInterface public void notify(String t,String x,String id){Tip.show(Main.this,1,t,x,id);}
   @JavascriptInterface public void push(boolean on){ui.post(()->push0(on));}
   @JavascriptInterface public void here(boolean on){ui.post(()->here0(on));}
-  @JavascriptInterface public void share(String t){ui.post(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t),"Poslat hlášení")));}
+  @JavascriptInterface public void share(String t,String titul){ui.post(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t),titul).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,new ComponentName[]{getComponentName()})));}
   @JavascriptInterface public void targets(String c){Here.targets(Main.this,c);}
   @JavascriptInterface public String shared(){String t=shared;shared=null;return t;}
   /** Záloha nastavení a hlášení mimo WebView: kdyby se paměť stránky vyprázdnila, appka si ji odsud obnoví */
