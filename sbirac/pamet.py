@@ -38,6 +38,13 @@ def pridej(M, D, R, jmena):
             for t in ("sklad", "zminky"): ((M.get("minule") or {}).get(t) or {}).pop(w, None)
         if w in prechod or r == "castecne": M["videno"].setdefault(w, {"od": dnes, "piva": {}})["od"] = dnes
     otisk = lambda w, jen: [[bez(x[0]), x[1]] for x in D["piva"].get(w, []) if (x[3] == 1 if jen else x[3] != 0)]
+    # Po opravě čtení stránek (eshopy.CTENI) se nabídka změní, i když se v obchodě nic nestalo: včerejšek nahradíme dneškem, naměřená spolehlivost zůstává
+    for w, c in D.get("cteni", {}).items():
+        if M.setdefault("cteni", {}).get(w, 1) != c and w not in prechod:
+            if w in M["videno"]: M["videno"][w]["od"] = dnes
+            for t, jen in (("sklad", True), ("zminky", False)):
+                if M.get("minule") and w in M["minule"][t]: M["minule"][t][w] = otisk(w, jen)
+        M["cteni"][w] = c
     def zustalo(stare, ted):
         """Kolik včerejších piv je dnes zase; stejné pivo jinak zapsané se počítá"""
         S = {n for n, _ in ted}; T = [(k, rozeber(n, jmena.get(k, k))) for n, k in ted]; c = 0
@@ -91,7 +98,7 @@ def nove(M, w, n, dnes, okno=7):
     return q[0] if q and q[0] > v["od"] and q[0] > M["pivovary"].get(q[2], q[0]) and dnes - q[0] <= okno else 0
 
 
-prazdna = lambda: {"sklad": {}, "regal": {}, "zminky": {}, "videno": {}, "pivovary": {}, "rozlisuje": {}, "rezim": {}, "minule": None}
+prazdna = lambda: {"sklad": {}, "regal": {}, "zminky": {}, "videno": {}, "pivovary": {}, "rozlisuje": {}, "rezim": {}, "cteni": {}, "minule": None}
 
 
 def hlavni():

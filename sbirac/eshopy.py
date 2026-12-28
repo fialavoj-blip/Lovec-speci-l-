@@ -17,6 +17,9 @@ NE = re.compile(r"blog|clan(?:ek|ky)|novink|aktual|recept|kontakt|sklenic|trick|
 DOSTUP = re.compile(r"(?i)\"availability\"\s*:\s*\"[^\"]*?(InStock|OutOfStock|PreOrder|SoldOut|LimitedAvailability|BackOrder|Discontinued)|itemprop=[\"']availability[\"'][^>]*?(InStock|OutOfStock|SoldOut|LimitedAvailability)|availability[\"'][^>]*content=[\"']\s*(in ?stock|out ?of ?stock|instock|outofstock)")
 SKL = re.compile(r"(?i)\bskladem\b(?!\s*(?:není|0\b))|\bna sklad[ěe]\b|\bihned k (?:odeslání|odběru)|\d+\s*ks skladem")
 ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b|whisk|\brum\b|vodka|\bgin\b|likér|palírna|chivas|\byears\b|\d{2} ?y\.?o\b|expirac")
+CTENI = 2      # zvýšit při každé opravě produkt(), která mění údaj o skladu
+TEDNE = re.compile(NENI.pattern + r"|\bna (?:objednání|objednávku|dotaz)\b|\bod objednání\b|\bskladem do \d+ (?:prac\w* )?dn")      # "skladem do 10 dnů od objednání" není pivo, pro které se dá dojít
+SUD = re.compile(r"(?i)\b(sud(y|ek|ov[éýá])?|soud(ek|ky|kov[éýá])?|kegy?)\b")
 host = lambda u: urllib.parse.urlsplit(u).netloc.removeprefix("www.")
 
 
@@ -61,23 +64,24 @@ def produkt(h, u, V, SL):
     n = cisti(re.sub(r"\s+", " ", html.unescape(n or "")))
     n = re.sub(r"(?<=[A-Za-zÀ-ž])(\d{1,2}(?:,\d)?\s*°)", r" \1", n)
     n = re.sub(r"(?i)^výprodej\W+", "", re.sub(r"°(?=[A-Za-zÀ-ž])", "° ", n))
+    if SUD.search(t1 + " " + re.sub(r"[-_/.]+", " ", urllib.parse.urlsplit(u).path.rstrip("/").rsplit("/", 1)[-1])): return None      # "sud 30 l" bývá jen v nadpisu nebo v adrese
     if not re.search(r"\d\s*°", n): n = re.sub(r"(?<![\d,.#])([7-9]|[12]\d|30)(?![\d,.]|\s*(?:%|ks|let|l\b|ml|cl|x\s?\d|x\b))", r"\1°", n, count=1)      # "Polička 12 Záviš" -> 12°
     if not 5 < len(n) < 95 or ODPAD.search(n) or re.search(r"(?i)\bpivo v\b|\bpiva\b|a\. ?s\.$|s\. ?r\. ?o", n): return None
     zn = " ".join(re.findall(r'"brand"\s*:\s*(?:\{[^{}]*?"name"\s*:\s*)?"([^"]{3,50})"', ld)[:1]); cesta = re.sub(r"[-_/]+", " ", urllib.parse.unquote(urllib.parse.urlsplit(u).path))
     k = next((k for k, z, volny, prisny in V if volny.search(n)), None) or next((k for k, z, volny, _ in V if zn and volny.search(zn)), None)
-    R = radky(h); i = next((i for i, r in enumerate(R) if t1 and r.startswith(t1[:25]) and i > 3), 0); okoli = " | ".join(R[i:i + 45])
+    R = radky(h); i = next((i for i, r in enumerate(R) if t1 and r.startswith(t1[:25]) and i > 3), 0); okoli = " | ".join(radky(h[nadpis.start():])[:45] if nadpis else R[i:i + 45])      # od skutečného nadpisu, ne od stejného textu v menu
     if not k:      # pivovar bývá jen v adrese nebo v drobečkové navigaci nad nadpisem
         useky = [x for x in re.split(r"[/_.]+", bez(urllib.parse.unquote(urllib.parse.urlsplit(u).path))) if x]
         k = next((SL[x] for x in useky if x in SL), None) or next((SL[x] for y in useky for x in SL if len(x) > 5 and (y.startswith(x + "-") or y.endswith("-" + x) or "-" + x + "-" in y)), None)
         k = k or next((k for r in R[max(0, i - 7):i] if len(r) < 40 for k, z, volny, _ in V if volny.search(r)), None)
     if not k: return None
     if '"Product"' not in ld and not re.search(r"\d\s*°|\d,\d+\s*[lL]\b", n) and not re.search(r"\d", urllib.parse.urlsplit(u).path.rstrip("/").rsplit("/", 1)[-1]): return None      # kategorie
-    if not (re.search(r"\d\s*°", n + okoli[:900]) or re.search(r"(?i)\bpiv[oa]\b|ležák|\bipa\b|stout|\bale\b", n + " " + cesta)): return None
-    d = DOSTUP.search(ld) or DOSTUP.search(h)
-    if d:
-        s = re.sub(" ", "", next(g for g in d.groups() if g).lower()); sk = 1 if s in ("instock", "limitedavailability") else 0
-        if sk and NENI.search(okoli[:700]): sk = 0            # doplněk hlásí skladem, ale stránka píše vyprodáno
-    else: sk = 0 if NENI.search(okoli) else 1 if SKL.search(okoli) else None
+    if not (re.search(r"\d\s*°", n + okoli[:900]) or re.search(r"(?i)\bpiv[oa]\b|ležák|ipa\b|\bapa\b|stout|\bale\b", n + " " + cesta + " " + okoli[:150])): return None
+    d = DOSTUP.search(ld) or DOSTUP.search(h); s = re.sub(" ", "", next(g for g in d.groups() if g).lower()) if d else ""
+    ne, ano = TEDNE.search(okoli), SKL.search(okoli); text = None if not (ne or ano) else 0 if ne and (not ano or ne.start() <= ano.start()) else 1      # platí první údaj za nadpisem, další patří podobným produktům
+    if s in ("instock", "limitedavailability"): sk = 0 if text == 0 and ne.start() < 700 else 1      # doplněk hlásí skladem, ale stránka píše vyprodáno
+    elif s in ("", "preorder", "backorder"): sk = text if s == "" or text else 0      # "Skladem - na prodejně" hlásí Shoptet strojově jako předobjednávku
+    else: sk = 0
     c = re.search(r'"price"\s*:\s*"?(\d{2,4})(?:[.,]\d+)?"?', ld) or CENA.search(okoli)
     return [n, k, int(c[1]) if c and 15 <= int(c[1]) <= 900 else 0, sk, objem(n, t1, okoli[:600])]
 
@@ -109,6 +113,10 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         m = mapa(web, slugy)
         if m: S["mapa"], S["cas_mapy"] = m, ted
     P = S["p"]
+    if not jen_sklad and S.get("cteni") != CTENI:      # opravené čtení stránky: nejasné výsledky přečíst znovu hned, u malého obchodu všechny
+        S["cteni"] = CTENI
+        for x in P.values():
+            if x[1] and x[1][3] != 1 and (x[1][3] is None or len(P) < 100): x[0] = 0
     # Obchod, který o skladu nic neříká, nemá smysl procházet dál; jednou za měsíc zkusíme, jestli se to nezměnilo
     zna = sum(bool(x[1]) and x[1][3] is not None for x in P.values())
     if len(P) > 300 and zna < .02 * len(P) and ted - max(x[0] for x in P.values()) < 30 * 86400: strop = 0
@@ -134,7 +142,7 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         if n % 50 == 0: STAV.mkdir(exist_ok=True); f.write_text(json.dumps(S, ensure_ascii=False))
     STAV.mkdir(exist_ok=True); f.write_text(json.dumps(S, ensure_ascii=False))
     piva = [x[1] for x in P.values() if x[1] and x[1][3] == 1 and time.time() - x[0] < 40 * 3600]
-    return {"cas": round(max([x[0] for x in P.values()] or [0])), "mapa": len(S["mapa"]), "proslo": len(P), "vyprodanych": sum(bool(x[1]) and x[1][3] == 0 for x in P.values()), "bez_udaje": sum(bool(x[1]) and x[1][3] is None for x in P.values()), "piva": sorted(piva)}, n, tempo.stupen + tempo.konec
+    return {"cteni": S.get("cteni", 1), "cas": round(max([x[0] for x in P.values()] or [0])), "mapa": len(S["mapa"]), "proslo": len(P), "vyprodanych": sum(bool(x[1]) and x[1][3] == 0 for x in P.values()), "bez_udaje": sum(bool(x[1]) and x[1][3] is None for x in P.values()), "piva": sorted(piva)}, n, tempo.stupen + tempo.konec
 
 
 def hlavni():
