@@ -44,7 +44,7 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 | Pivo z nabídky pivovaru | 6 z 26, čekali jsme 6,2 | totéž |
 | Otevírací doba z webu proti mapě | 94 % shoda | 95 pivovarů |
 | Pivovar uvádí obchod mezi odběrateli | 43 % z 69 | proti webu obchodu |
-| Místní pivovar v Albertu s výběrem minipivovarů | do 40 km 25–28 %, 40–60 km 8–10 %, nad 80 km 0 | 11 pivovarů se seznamem prodejen |
+| Místní pivovar v Albertu s výběrem minipivovarů, podle pořadí prodejny od pivovaru | 1.–3. nejbližší 53 %, 4.–10. 39 %, 11.–20. 17 %, 21.–40. 8 %, dál než 80 km 0 | 11 pivovarů se seznamem prodejen; „zásobuje“ neznamená „zrovna stojí v regálu“, proto se násobí ještě předpokladem 70 % |
 | Naučený odhad neznámého obchodu | AUC 0,91, dobře kalibrovaný | naslepo po obchodech |
 
 „Bylo tam i další den“ znamená podle skladu obchodu. Fyzicky to nikdo neověřoval, to umí jen hlášení uživatele.

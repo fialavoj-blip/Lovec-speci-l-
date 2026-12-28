@@ -26,7 +26,14 @@ def hlavni():
     poz = {i: x[2] for i, x in enumerate(d["piv"])}
     for m in alb:
         for i, q, z in m["b"]:
-            if z == [13]: assert q <= 50 and (not poz[i] or km(m["p"], poz[i]) < 80), (m["a"], d["piv"][i][1], q)
+            if z == [13]: assert q <= 60 and (not poz[i] or km(m["p"], poz[i]) < 80), (m["a"], d["piv"][i][1], q)
+    # Obora svítila v Táboře, kde to má do Albertu nejblíž, stejně slabě jako prodejna uprostřed Prahy: podíl táhl dolů průměr z velkých měst.
+    # Pivovar zásobuje hlavně svoje nejbližší prodejny, takže tam musí být šance výrazně vyšší než ve vzdálenějších.
+    tabor = [p(m, "obora") for m in alb if km(m["p"], (49.41, 14.67)) < 6]; budejovice = [p(m, "obora") for m in alb if km(m["p"], (48.97, 14.47)) < 6]
+    # Až pivovar zveřejní vlastní seznam prodejen, má ten přednost a tohle porovnání přestane platit
+    assert "obora" in nacti("rozvoz.json")["pivovary"] or len(tabor) >= 2 and min(tabor) >= 30 and min(tabor) > 1.5 * max(budejovice), ("Obora v Táboře", tabor, budejovice)
+    r = d["test"]["dosah_albertu"]
+    assert not r or [x[2] for x in r["poradi"]] == sorted((x[2] for x in r["poradi"]), reverse=True) and max(r["vahy"][1:]) < 0, ("dosah Albertu", r)
     q = d["test"]["dosah_retezce"]
     assert q[0] > .5 and q == sorted(q, reverse=True) and q[4] < .1, q
     print("zkouška z terénu OK:", len(alb), "Albertů")
