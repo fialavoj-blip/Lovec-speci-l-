@@ -104,7 +104,7 @@ async function checkMsg(){if(!APP||Date.now()-(msg.t||0)<10*6e4)return;try{const
 const AVATAR=`<svg class="ava" viewBox="0 0 100 124" aria-hidden="true"><circle class="glow" cx="50" cy="66" r="48" fill="#f3b51f"/><path d="M17 40L25 112Q26 119 33 119H67Q74 119 75 112L83 40Z" fill="#f3b51f"/><path d="M62 40H83L75 112Q74 119 67 119H56Z" fill="#d9861f" opacity=".55"/><path class="foam" d="M13 42Q6 27 21 21Q24 7 40 13Q52 1 63 13Q79 7 81 22Q95 28 87 42Q77 50 67 43Q53 52 40 43Q25 51 13 42Z" fill="#fffdf6"/><path d="M17 42L25 112Q26 119 33 119H67Q74 119 75 112L83 42" fill="none" stroke="#21130d" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 42Q6 27 21 21Q24 7 40 13Q52 1 63 13Q79 7 81 22Q95 28 87 42Q77 50 67 43Q53 52 40 43Q25 51 13 42Z" fill="none" stroke="#21130d" stroke-width="4" stroke-linejoin="round"/>
 <path class="brow" d="M27 55Q35 48 43 53" fill="none" stroke="#21130d" stroke-width="4.5" stroke-linecap="round"/><g class="eyes"><ellipse cx="36" cy="69" rx="8.5" ry="9.5" fill="#fffdf6"/><ellipse cx="63" cy="69" rx="8.5" ry="9.5" fill="#fffdf6"/><g class="pup"><circle cx="37" cy="70" r="4.6" fill="#21130d"/><circle cx="64" cy="70" r="4.6" fill="#21130d"/><circle cx="38.600" cy="68.200" r="1.500" fill="#fffdf6"/><circle cx="65.600" cy="68.200" r="1.500" fill="#fffdf6"/></g></g><circle cx="63" cy="69" r="14" fill="none" stroke="#21130d" stroke-width="3.500"/><path d="M63 50v9M63 79v9M44 69h9M73 69h9" stroke="#21130d" stroke-width="3.500" stroke-linecap="round"/><path d="M36 96Q46 102 58 95" fill="none" stroke="#21130d" stroke-width="4.500" stroke-linecap="round"/></svg>`;
 const vMsg=()=>APP&&msg.text&&msg.id!==msg.zav&&Date.now()<msg.do?`<div class="note msg">${AVATAR}<section><b>Vzkaz z dílny</b><p>${esc(msg.text)}</p></section><div><span class="s">${new Date(msg.kdy).toLocaleString("cs-CZ",{weekday:"short",hour:"numeric",minute:"2-digit"})}, píše Claude</span><button data-msgx="1">Zavřít</button></div></div>`:"";
-const vVersion=()=>APP&&Android.version?`<span class="lb">Verze appky</span>${update()||`<p class="s" role="status">${verMsg||"Novou verzi hledám při otevření appky."}</p>`}<button class="more" id="verNow" ${verBusy?"disabled":""}>Zkontrolovat novou verzi</button>`:"";
+const vVersion=()=>APP&&Android.version?`<span class="lb">Verze appky</span>${update()||`<p class="s" role="status">${verMsg||"Novou verzi hledám při otevření appky."}</p>`}<button class="more" id="verNow" ${verBusy?"disabled":""}>Zkontrolovat novou verzi</button>${locinfo()?`<span class="lb">Poloha v telefonu</span><p class="s" id="linfo">${esc(locinfo())}</p>`:""}`:"";
 const update=()=>newer()?`<div class="note upd"><b>Je nová verze ${esc(ver.nazev)}</b><p>${esc(ver.co)}</p><div><a class="cta" href="${APK_URL}">Stáhnout</a><button data-later="1">Později</button></div><p class="s">Po stažení soubor otevři a dej Aktualizovat. Nastavení ti zůstane.</p></div>`:"";
 // Stará data přiznáme rovnou nad seznamem; šance konkrétních piv mezitím klesá sama (aging v core.js)
 const stale=()=>{const d=Math.floor((Date.now()/1000-feed.cas)/86400);return d>=3?`<p class="note" style="margin-top:12px"><b>Data jsou ${d} ${d<5?"dny":"dní"} stará.</b> ${APP?"Připoj se k internetu a otevři appku znovu, novější si stáhnu.":"Novější má appka v Androidu."}</p>`:""};
@@ -151,7 +151,9 @@ function vSearch(){const w=ascii(query).split(/\s+/).filter(Boolean),only=t=>{t=
  return(pl.length&&B.length+P.length<1||pl.some(p=>ascii(p.n)===ascii(query))?`<div class="places"><p class="s">Hledáš místo?</p>${pl.map(placeBtn).join("")}</div>`:"")+modes()+(far?`<p class="note" style="margin-top:14px">V okruhu ${st.km} km ho nevidím. Tady je nejblíž.</p>`:"")+(B.length?`<h2 class="h">Pivovary</h2>${B.map(row).join("")}`:"")+(P.length?`<h2 class="h">Piva</h2>${P.map(row).join("")}`:"")+(B.length||P.length||pl.length?"":`<div class="empty"><h2>„${esc(query)}“ teď nikde nevidím</h2><p>Zkus kratší část názvu, třeba jen pivovar. Nebo si ho nech připomenout, až se objeví.${TT("nikde")}</p><button class="cta" style="margin-top:16px" data-want="${esc(query)}" data-wb="">${st.want.some(w=>ascii(w.n)===ascii(query))?"Zrušit připomenutí":"Připomeň mi ho"}</button></div>`)}
 const fresh=()=>st.rep.filter(r=>r.t>st.sentAt).length;
 function vReport(){const n=fresh(),y=st.rep.filter(r=>r.ok).length;return`<h2 class="h">Pomoz tipům</h2><p>${st.rep.length?`Zatím jsi odklikl ${y}× Měli a ${st.rep.length-y}× Neměli. `:"Když u piva klepneš na Měli nebo Neměli, tipy se zpřesní. "}Zůstává to v telefonu, dokud to sám nepošleš. Autorovi hlášení ukáže, kde se appka plete.</p><button class="more" id="send" ${st.rep.length?"":"disabled"}>${n?`Poslat hlášení (${n} ${n===1?"nové":n<5?"nová":"nových"})`:st.rep.length?"Poslat hlášení znovu":"Zatím není co poslat"}</button>${addBtn}`}
-function report(){const d=t=>new Date(t).toLocaleDateString("cs-CZ"),y=st.rep.filter(r=>r.ok).length;return[`Lovec speciálů, hlášení ${d(Date.now())}`,`Měli ${y}, neměli ${st.rep.length-y}`,"",...st.rep.slice(-150).map(r=>`${r.nov?"NOVÉ":r.ok?"MĚLI":"NEMĚLI"} | ${r.b} | ${r.w||"?"} | ${r.s} | tip ${r.p!=null?Math.round(r.p*100)+" %":"?"} | ${d(r.t)}`)].join("\n")}
+function report(){const d=t=>new Date(t).toLocaleDateString("cs-CZ"),y=st.rep.filter(r=>r.ok).length;return[`Lovec speciálů, hlášení ${d(Date.now())}`,`Měli ${y}, neměli ${st.rep.length-y}`,"",...st.rep.slice(-150).map(r=>`${r.nov?"NOVÉ":r.ok?"MĚLI":"NEMĚLI"} | ${r.b} | ${r.w||"?"} | ${r.s} | tip ${r.p!=null?Math.round(r.p*100)+" %":"?"} | ${d(r.t)}`),...(locinfo()?["",`POLOHA | ${locinfo()}`]:[])].join("\n")}
+// Jak je na tom telefon s polohou (bez souřadnic): bez toho se chyba polohy na dálku hledá naslepo
+const locinfo=()=>{try{return APP&&Android.locinfo?.()||""}catch(e){return""}};
 async function sendReport(){const t=report();try{if(APP&&Android.share)Android.share(t);else{await navigator.clipboard.writeText(t);say("Hlášení je zkopírované, vlož ho do zprávy.")}st.sentAt=Date.now();save();draw()}catch(e){say("Hlášení se nepodařilo předat.")}}
 // Připomenutí: přepnutí uloží přání, pošle Androidu místa k hlídání a případně si vyžádá polohu na pozadí
 // U „vlastního piva“ a regionálního výběru konkrétní pivo neznáme, připomíná se tedy pivovar
@@ -180,7 +182,7 @@ function draw(){if(WATCH)return;const on=!!st.pos;$("intro").hidden=on;$("top").
 // Detail a tlačítko Zpět v Androidu. window.back vrací true, když bylo co zavřít.
 // Tip z cesty nese i místo ("b…@50.1,14.4"), ať se detail otevře tam, kde vznikl
 const openItem=x=>{const[,id,la,lo]=x.match(/^(.*?)(?:@([\d.-]+),([\d.-]+))?$/s);if(la){st.pos=[+la,+lo];st.gps=true;st.name="";st.km=Math.max(5,st.km);save()}cur=id;$("detail").hidden=true;draw();$("detail").querySelector(".bk")?.focus({preventScroll:true})};window.openItem=openItem;
-window.back=()=>{if(aiming){$("aimX").click();return true}if(!$("how").hidden){closeHow();return true}if(cur){const id=cur;cur=null;draw();document.querySelector(`[data-open="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return true}if(query){query="";$("q").value="";hits=[];draw();return true}if(tab){tab=0;draw();return true}return false};
+window.back=()=>{if(aiming){$("aimX").click();return true}if(!$("how").hidden){closeHow();return true}if(cur&&later){const p=later;cur=later=null;usePos(p);return true}if(cur){const id=cur;cur=null;draw();document.querySelector(`[data-open="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return true}if(query){query="";$("q").value="";hits=[];draw();return true}if(tab){tab=0;draw();return true}return false};
 
 // Běh na pozadí: appka otevře stránku s #watch, ta najde tip, předá ho systému a skončí
 const WATCH=/^#(watch|here)$/.test(location.hash);
@@ -206,26 +208,42 @@ const placeLabel=p=>p.t<2?p.n:`${p.n} (${bigNear(p).n})`;
 function findPlace(q,n=7){const w=ascii(q).trim();if(w.length<2)return[];const o=[];for(let i=0;i<PA.length;i++){const a=PA[i],k=a===w?0:a.startsWith(w)?1:a.includes(" "+w)||a.includes("-"+w)?2:-1;if(k>=0)o.push([k*10+PLACES[i].t,PLACES[i].n.length,PLACES[i]])}return o.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,n).map(x=>x[2])}
 // Jméno místa, kde stojíme podle polohy: ukáže, jestli se telefon trefil
 const hereName=pos=>{let b=null,bd=4;for(const p of PLACES){if(p.t===5||Math.abs(p.pos[0]-pos[0])>.05)continue;const d=km(p.pos,pos);if(d<bd){bd=d;b=p}}return b?.n||""};
-function goPlace(p){st.name=p.n;st.pos=p.pos;st.gps=false;query="";$("q").value="";hits=[];for(const i of["city","city2"]){$(i).value="";$(i+"L").innerHTML=""}save();panel(false);start();scrollTo(0,0)}
+function goPlace(p){ceka=later=null;st.name=p.n;st.pos=p.pos;st.gps=false;query="";$("q").value="";hits=[];for(const i of["city","city2"]){$(i).value="";$(i+"L").innerHTML=""}save();panel(false);start();scrollTo(0,0)}
 const placeBtn=p=>`<button data-pl="${PLACES.indexOf(p)}">${esc(placeLabel(p))}</button>`;
 for(const i of["city","city2"]){const f=()=>{const l=findPlace($(i).value);$(i+"L").innerHTML=l.map(placeBtn).join("")||($(i).value.trim().length>2?`<p class="s">Takové místo neznám. Zkus vedlejší obec nebo čtvrť.</p>`:"")};$(i).oninput=f;$(i).onkeydown=e=>{if(e.key==="Enter"){const p=findPlace($(i).value)[0];if(p)goPlace(p)}};$(i+"L").onclick=e=>{const b=e.target.closest("[data-pl]");if(b)goPlace(PLACES[+b.dataset.pl])}}
 let qT;$("q").oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{const v=e.target.value.trim();query=v.length>1?v:"";if(!query)hits=[];draw()},150)};
 $("detail").addEventListener("toggle",e=>{const g=e.target.dataset.g;if(g)e.target.open?openG.add(g):openG.delete(g)},true);
 const panel=o=>{$("panel").hidden=!o;$("where").setAttribute("aria-expanded",o)};
-// quiet = tiché obnovení při otevření appky: bez hlášek a jen když se člověk opravdu přesunul
-window.gps=(p,e,quiet)=>{
+// Telefon odpovídá nejdřív rychle a pak případně přesněji. quiet = tichá odpověď (obnovení při otevření appky, nebo zpřesnění po první odpovědi).
+// min = stáří ukázané polohy v minutách a telefon ještě měří; null = zatím žádnou nemá a hledá dál; nevyplněné = konečná odpověď
+let ceka=null,later=null;const stari=m=>m<60?`${m} min`:`${Math.round(m/60)} h`;
+const usePos=p=>{st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
+const typing=()=>/^city2?$/.test(document.activeElement?.id)&&!!document.activeElement.value.trim();
+const sayLoc=t=>{say(t);if(APP&&Android.locset)$("msg").insertAdjacentHTML("beforeend",'<button id="locset">Otevřít nastavení</button>')};
+window.gps=(p,e,quiet,min)=>{
  // Dokud visí zaměřovač, bere se každá odpověď jako odpověď na něj; tichá bez polohy ho jen nechá čekat dál
  if(aiming){if(quiet&&!p)return;quiet=false;aim(false)}else if(!quiet)return;
- $("loc").disabled=$("loc2").disabled=false;if(quiet&&(!p||!st.gps||cur||st.pos&&km(p,st.pos)<.5))return;if(!p){say(e);return}st.pos=p;st.gps=true;st.name="";save();panel(false);start()};
+ $("loc").disabled=$("loc2").disabled=false;const c=ceka;
+ if(quiet&&c){ceka=null;
+  if(!p)return c.min==null?sayLoc(e):sayLoc(`Novou polohu telefon neposlal, platí ta stará ${stari(c.min)}. Nesedí? Změň místo nahoře.`);
+  if(typing()||st.gps&&st.pos&&km(p,st.pos)<.5)return say("");
+  // Rozečtený detail nezavíráme pod rukama, nové okolí se ukáže po návratu
+  if(cur)later=p;else usePos(p);return}
+ if(quiet&&(!p||!st.gps||cur||st.pos&&km(p,st.pos)<.5))return;
+ ceka=min===undefined||quiet?null:{min};if(!p)return ceka?say(e):sayLoc(e);
+ usePos(p);if(min>=10)say(`Ukazuju okolí podle polohy staré ${stari(min)}, zpřesňuju ji.`)};
+$("msg").onclick=e=>{if(e.target.id==="locset")Android.locset()};
+// Návrat z nastavení polohy: zkusíme to rovnou znovu
+window.znovu=()=>{if(!aiming)$("loc").click()};
 $("loc").onclick=$("loc2").onclick=()=>{$("loc").disabled=$("loc2").disabled=true;say("");aim(true);try{Android.locate()}catch(e){gps(null,NOLOC,false)}};
 // Zaměřovač při čekání na polohu; ruční výběr čekání ukončí a pozdní odpověď už nic nepřepíše
-// Pojistka: zaměřovač se zavře i bez odpovědi telefonu. Nejdřív minuta na dialog s povolením, od začátku měření 18 s (telefon sám končí po 15 s).
+// Pojistka: zaměřovač se zavře i bez odpovědi telefonu. Nejdřív minuta na dialog s povolením, od začátku měření 18 s (telefon se ozve nejpozději po 12 s, třeba jen že hledá dál, viz Kde.java).
 const NOLOC="Telefon polohu neposlal. Vyber místo ručně, nebo to zkus znovu.",AIMTXT=$("aimT").textContent;let aimT,aimS;
 const watchAim=ms=>{clearTimeout(aimT);aimT=setTimeout(()=>{if(aiming)gps(null,NOLOC,false)},ms)};
 window.locating=()=>{if(!aiming)return;watchAim(18000);clearTimeout(aimS);aimS=setTimeout(()=>{$("aimT").textContent="Trvá to déle než obvykle. Nemusíš čekat, místo jde vybrat i ručně."},6000)};
 let aiming=false;const aim=on=>{aiming=on;clearTimeout(aimT);clearTimeout(aimS);$("aimT").textContent=AIMTXT;if(on)watchAim(60000);$("aim").hidden=!on;if(on)$("aimX").focus({preventScroll:true})};
 $("aimB").innerHTML=["ipa","sour","lager","dark","strong","other","lager","ipa","sour"].map((k,i)=>glass([.8,.6,.9,.7,.95,.5,.65,.85,.75][i],k==="dark"?"#7a4029":k)).join("");
-$("aimX").onclick=()=>{aim(false);$("loc").disabled=$("loc2").disabled=false;const f=$("intro").hidden?"city2":"city";if(f==="city2")panel(true);$(f).focus()};
+$("aimX").onclick=()=>{ceka=null;aim(false);$("loc").disabled=$("loc2").disabled=false;const f=$("intro").hidden?"city2":"city";if(f==="city2")panel(true);$(f).focus()};
 $("hw").onclick=()=>openHow();$("where").onclick=()=>{panel($("panel").hidden);if(!$("panel").hidden)$("city2").focus()};$("km").onclick=e=>{const k=e.target.dataset.k;if(k){st.km=+k;save();panel(false);start()}};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){query="";$("q").value="";hits=[];tab=+b.dataset.tab;shown=30;draw();scrollTo(0,0)}};
 // Volá Android při návratu do appky. Kdo si vybral město ručně, tomu ho poloha nepřepíše.

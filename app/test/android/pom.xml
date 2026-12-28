@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test zjišťování polohy na skutečných knihovnách Androidu (Robolectric), bez emulátoru. Spouští se přes spust.sh. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
+<groupId>cz.lovec</groupId><artifactId>kde-test</artifactId><version>1</version>
+<properties><maven.compiler.release>17</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
+<dependencies>
+<dependency><groupId>org.robolectric</groupId><artifactId>android-all</artifactId><version>14-robolectric-10818077</version><scope>provided</scope></dependency>
+<dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.14.1</version><scope>test</scope></dependency>
+<dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+</dependencies>
+<repositories><repository><id>google</id><url>https://maven.google.com</url></repository></repositories>
+<build><directory>${project.basedir}/../../out/kde-test</directory>
+<sourceDirectory>${project.basedir}/../../android/src</sourceDirectory><testSourceDirectory>${project.basedir}</testSourceDirectory>
+<plugins>
+<plugin><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version><configuration><includes><include>**/Kde.java</include></includes><testIncludes><testInclude>KdeTest.java</testInclude></testIncludes></configuration></plugin>
+<plugin><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version><configuration><additionalClasspathElements><additionalClasspathElement>${project.build.directory}/../lib/monitor.jar</additionalClasspathElement></additionalClasspathElements><systemPropertyVariables><!-- Google drží oficiální zrcadlo Maven Central; to hlavní z cloudu často odmítá pro příliš mnoho dotazů --><robolectric.dependency.repo.url>https://maven-central.storage-download.googleapis.com/maven2</robolectric.dependency.repo.url></systemPropertyVariables></configuration></plugin>
+</plugins></build></project>
