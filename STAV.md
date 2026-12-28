@@ -1,9 +1,9 @@
 # Stav projektu
 
-Aktualizováno 28. 12. 2026. Venku je **verze 9.0** (versionCode 90). **Verze 9.1 je připravená, ale nevydaná:** je na větvi `claude/loving-goldberg-efto6b`, k vydání chybí sloučení do `main` a podpisový klíč.
+Aktualizováno 28. 12. 2026. Venku je **verze 9.1** (versionCode 91), vše je ve větvi `main`.
 
 ## Co přináší 9.1 (zpětná vazba testera z 28. 12. 2026)
-1. **Místní pivovary v Albertu.** Obora měla v Táboře jen 25 %, protože podíl zásobovaných prodejen táhla dolů velká města. Teď se počítá podle toho, kolikátá nejbližší prodejna to pro pivovar je (`dosah_albertu`), a vychází 38–52 %. Tester čeká skoro jistotu, tu ale zatím nic nedokládá: web Obory Albert nejmenuje a stránku Albertu se 28. 12. ověřit nepodařilo (403). Rozhodnou hlášení Měli a Neměli z těch tří prodejen. Tahle část se projeví i bez nové verze appky, po sloučení a dalším sběru.
+1. **Místní pivovary v Albertu.** Obora měla v Táboře jen 25 %, protože podíl zásobovaných prodejen táhla dolů velká města. Teď se počítá podle toho, kolikátá nejbližší prodejna to pro pivovar je (`dosah_albertu`), a vychází 38–52 %. Tester čeká skoro jistotu, tu ale zatím nic nedokládá: web Obory Albert nejmenuje a stránku Albertu se 28. 12. ověřit nepodařilo (403). Rozhodnou hlášení Měli a Neměli z těch tří prodejen.
 2. **„Obora: regionální výběr“ v seznamu piv.** Dřív byl pivovar z regionální lednice vidět jen v detailu pivovaru.
 3. **Poloha hned, zpřesnění potom** (`Kde.java`). Příčina potíží na telefonu testera **není ověřená**, nejspíš má zapnutou jen GPS. Proto je v záložce Hlídání dole a v hlášení na řádku `POLOHA` vidět, co telefon umí a jak dopadl poslední pokus.
 4. **Sdílení** z detailu, ze seznamu i z hledání (`sdileni.js`).
@@ -86,7 +86,7 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 ## Další kroky
 1. První noční průchod e-shopů proběhl 26.–27. 12.: 22 e-shopů, asi 1 370 piv skladem (předtím 232). Do „skoro jistě“ se nové obchody (hlavně Betelné škopek, Pivotéka.cz, Klub malých pivovarů, Pivkodomu, Drink & Wine) můžou dostat nejdřív 28. 12. po poledním sběru, až bude mít nový zdroj první vlastní měření. Zkontrolovat, že se tak stalo a že jisté tipy drží 90 %. Šest obchodů skončilo po 30–50 stránkách kvůli ochraně proti rychlému čtení; od 27. 12. sběrač zpomaluje (`eshopy.Tempo`), ověřit příští noc.
 2. Untappd: **odloženo.** Osobní RSS kanál už v nastavení účtu není (ověřeno na běžném účtu 26. 12. 2026), API nové žádosti podle posledních zpráv nepřijímá, stahování webu zakazují podmínky. Zbývá jen export historie (placený Insider, CSV/JSON) jako jednorázový import. Stavět, až když ho tester opravdu bude mít. Mezitím funguje odkaz „Najít na Untappd“ a sdílení piva do Lovce.
-3. Po vydání 9.1 si od testera vyžádat hlášení s řádkem `POLOHA` a zjistit, proč mu poloha nešla.
+3. Od testera si vyžádat hlášení s řádkem `POLOHA` a zjistit, proč mu poloha nešla.
 4. Zvážit otevírání stránky v appce přes `https://appassets.androidplatform.net/` místo `file://` (spolehlivější paměť). Pozor, se změnou adresy se paměť stránky vyprázdní, takže se musí spolehlivě obnovit ze zálohy.
 5. E-shopy pivovarů na vlastní doméně sběrač nečte. Obora prodává přes pivovarobora.shop, a proto o jejích konkrétních pivech přímo z pivovaru nic nevíme.
 6. Vyhodnotit hlášení testera po dvou týdnech. Do té doby neměnit čísla kvůli jednotlivým hlášením.
