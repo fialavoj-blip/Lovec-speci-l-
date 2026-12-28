@@ -1,9 +1,9 @@
 // Verze 9.0: skoro jisté a možné tipy, novinky, piva z webu pivovaru, svátky a pivo, které appka nezná
 const {chromium}=require('playwright'),a=require('assert'),O=process.argv[2];(async()=>{const b=await chromium.launch(),err=[];
 const T=new Date(2026,10,18,15,0).getTime(),den=Math.floor(T/864e5);
-const F={v:1,cas:T/1000-7200,test:{jiste:[1081,.99,3]},piv:[['raven','Raven',null,''],['lobec','Lobeč',null,''],['clock','Clock',null,''],['maly','Malý',null,'']],mista:[
+const F={v:1,cas:T/1000-7200,test:{jiste:[1081,.99,3]},piv:[['raven','Raven',null,''],['lobec','Lobeč',null,''],['clock','Clock',null,''],['maly','Malý',null,''],['vesna','Vesna',null,''],['slaby','Slabý',null,'']],mista:[
  {i:'s',n:'Pivotéka Sklad',t:'pivoteka',p:[50.04,14.37],a:'Ulice 1',w:'',o:'Mo-Su 10:00-22:00',b:[[0,96,[1]]],x:[['Raven 13° Gose',0,90,96,0,.5,den-1],['Raven 15° IPA',0,90,89],['Raven 12° Ležák',0,90,53]]},
- {i:'r',n:'Albert',t:'retez',p:[50.031,14.37],a:'',w:'',o:'Mo-Su 07:00-21:00',b:[[2,70,[4]]],x:[['Clock 11° Hektor',2,30,70]]},
+ {i:'r',n:'Albert',t:'retez',p:[50.031,14.37],a:'',w:'',o:'Mo-Su 07:00-21:00',b:[[2,70,[4,13]],[4,45,[13]],[5,20,[13]]],x:[['Clock 11° Hektor',2,30,70]]},
  {i:'p-lobec',n:'Pivovar Lobeč',t:'pivovar',p:[50.05,14.37],a:'',w:'',o:'Mo-Su 11:00-22:00',b:[[1,92,[6]]],x:[],y:[['Lobeč 12° Irish Dry Stout',1,0,70],['Lobeč 13° Premium Lager',1,0,45]],h:30},
  {i:'p-maly',n:'Malý pivovar',t:'pivovar',p:[50.02,14.37],a:'',w:'',b:[[3,92,[6]]],x:[],h:30},
  {i:'d',n:'Daleko',t:'pivoteka',p:[50.3,14.37],a:'',w:'',b:[],x:[['Raven 16° Christmas IPA',0,99,97,6]]}]};
@@ -15,6 +15,10 @@ for(const x of[/Clock 11° Hektor/,/Raven 15° IPA/,/Raven 12° Ležák/,/Malý:
 a.match(dole,/otevírací dobu neznám/);a.match(t,/12° Irish Dry Stout/,'piva u pivovaru');a.doesNotMatch(t,/Lobeč 12° Irish/,'samostatně až ve filtru');
 a.match(t,/včerejška|nové/);await p.click('[data-sty="-1"]');t=await V();a.match(t,/Raven 13° Gose/);a.doesNotMatch(t,/Hektor/);
 await p.click('[data-sty="3"]');t=await V();a.match(t,/Lobeč 12° Irish Dry Stout/,'filtr najde pivo z webu pivovaru');a.doesNotMatch(t,/Skoro jistě\n/);await p.click('[data-sty="0"]');
+// regionální lednice v supermarketu: pivovar je v seznamu piv, i když konkrétní pivo neznáme; slabý odhad ani pivovar se známým pivem tam nepatří
+t=await V();a.match(t.slice(t.indexOf('\nMožná\n')),/Vesna: regionální výběr\s+Které pivo zrovna mají, nevím/);a.doesNotMatch(t,/(Slabý|Clock): regionální/);
+await p.click('.li:has-text("Vesna: regionální")');a.match(await p.getAttribute('a[href*="untappd"]','href'),/q=Vesna$/);await p.click('[data-want]');a.deepEqual(await p.evaluate(()=>st.want.map(w=>[w.n,w.b])),[['Vesna',true]],'připomíná se pivovar');a.equal(await p.getAttribute('[data-want]','aria-checked'),'true');await p.click('[data-want]');a.equal(await p.evaluate(()=>st.want.length),0);await p.evaluate(()=>back());
+await p.click('[data-sty="2"]');a.doesNotMatch(await V(),/regionální výběr/);await p.click('[data-sty="0"]');
 // upozornění jen z jistých
 a.equal(await p.evaluate(()=>pickTip(last.beers,{kinds:['lager','ipa','other','sour'],watch:[],wants:[],sent:{},now:Date.now(),feed})?.best.p>=.895),true);
 a.equal(await p.evaluate(()=>pickTip(last.beers.filter(o=>/Hektor|15°/.test(o.n)),{kinds:['lager','ipa'],now:Date.now(),feed})),null);

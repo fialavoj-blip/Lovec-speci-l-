@@ -29,6 +29,8 @@ const STYLES=[["Všechno",/./],["IPA a APA",/ipa|apa\b|pale ale|neipa|hazy/],["L
 const styleOk=(n,i)=>STYLES[i][1].test(ascii(n).replace(/\s*°/g,"°"));
 // Odkud víme, že tam pivo je (kódy vydává sbirac/model.py)
 const SRC={1:"skladem v e-shopu obchodu",2:"v nabídce na webu obchodu",3:"obchod uvádí sám pivovar",4:"v aktuálním letáku",5:"regionální výběr Kauflandu",6:"přímo v pivovaru",7:"odhad modelu podle vzdálenosti a rozšířenosti",8:"uvádí mapa OpenStreetMap",9:"pivovar uvádí tenhle řetězec",10:"spočítané kusy na regálu",11:"ve stálém sortimentu řetězce",12:"na webu hospody",13:"prodejna má výběr minipivovarů a tenhle je z okolí",14:"pivovar ho má ve své nabídce",15:"viděl jsi ho tam"};
+// Důkazy, které mluví o pivovaru v konkrétní prodejně řetězce: jmenuje ji pivovar, regionální seznam Kauflandu, výběr minipivovarů v Albertu
+const LOKAL=new Set([3,5,13]);
 const HOME=new Set(["retez","pivoteka","napoje","pivovar"]),OUT=new Set(["hospoda","pivovar"]);
 const fits=(t,mode)=>!mode||(mode===1?HOME:OUT).has(t);
 // Skoro jistě: jen zdroj, který 90 % doložil měřením (sklad, regál), pivovar s potvrzeným provozem a otevírací dobou, nebo vlastní čerstvé hlášení
@@ -74,7 +76,9 @@ function build({pos,radius,feed,pubs=[],det={},bottles=[],rep=[],now,mode=0,only
    // Konkrétní piva z webu pivovaru: vaří je, ale co zrovna teče, web často neříká
    for(const[yn,,c,yp,,vol]of m.y||[]){if(only&&!only(yn+" "+bn))continue;const q=withReports(yp/100*(mode===1&&m.h&&m.h<75?.45:1)*aging(old,60),m.i,yn,rep,now);if(q>=.12||fresh(m.i,yn))beer(yn,bn,{...base,p:q,price:c||"",vol,src:[14],rb:yn})}
    if(only&&!only(bn))continue;const q=withReports((mode===1&&m.h?m.h:p)/100*aging(old,60),m.i,n,rep,now);if(q>=.12||fresh(m.i,n)){beer(n,bn,{...base,p:q,src:[6],what:vari.slice(0,14),rb:n});B.get(ascii(n)).own=true}}
-  for(const[i,p,src]of m.b){const bn=feed.piv[i][1];if(only&&!only(bn))continue;const q=withReports(L((mode===1&&m.h?m.h:p)/100*aging(old,60),m,bn),m.i,bn,rep,now);if(q>=.1||fresh(m.i,bn))brew(bn,{...base,p:q,src,what:(ex[i]||[]).slice(0,6),rb:bn})}}
+  for(const[i,p,src]of m.b){const bn=feed.piv[i][1];if(only&&!only(bn))continue;const q=withReports(L((mode===1&&m.h?m.h:p)/100*aging(old,60),m,bn),m.i,bn,rep,now);if(q>=.1||fresh(m.i,bn))brew(bn,{...base,p:q,src,what:(ex[i]||[]).slice(0,6),rb:bn});
+   // Supermarket s regionální lednicí: víme od koho, ne které pivo. Patří do seznamu piv, jinak by ho člověk hledal marně
+   if(m.t==="retez"&&!ex[i]&&src.some(s=>LOKAL.has(s))&&(q>=.3||fresh(m.i,bn))){const n=`${bn}: regionální výběr`;beer(n,bn,{...base,p:q,src,rb:bn});B.get(ascii(n)).vyber=true}}}
  // Piva, která člověk sám nahlásil, i když je appka neznala
  for(const r of rep)if(r.nov&&r.ok){const m=mista(feed).get(r.s);if(!m||!fits(m.t,mode)||only&&!only(r.b))continue;const d=km(pos,m.p);if(d>radius)continue;const q=withReports(0,r.s,r.b,rep,now);if(q>=.12)beer(r.b,brewOf(r.b),{s:m.i,name:m.n,addr:m.a,url:m.w,pos:m.p,d,t:m.t,age:0,o:m.o,p:q,src:[15],rb:r.b})}
  const near=pubs.map(p=>({...p,d:km(pos,p.pos)})).filter(p=>p.d<=radius).sort((a,b)=>a.d-b.d);

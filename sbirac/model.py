@@ -235,9 +235,14 @@ def hlavni():
     # Alberty s vlastním výběrem minipivovarů podle webu prodejny; prodejnu z mapy párujeme do 400 m
     alb = (nacti("albert.json") or {}).get("prodejny", {}).values(); alb = [a for a in alb if a["pos"]]
     podil = sum(a["mini"] for a in alb) / len(alb) if alb else .5
-    def minipivovary(pos):
+    def prodejna_albertu(pos):
         a = min(alb, key=lambda a: km(a["pos"], pos), default=None)
-        return a["mini"] if a and km(a["pos"], pos) < .4 else podil
+        return a if a and km(a["pos"], pos) < .4 else None
+    def minipivovary(pos): return a["mini"] if (a := prodejna_albertu(pos)) else podil
+    def adresa(m):
+        """Mapa u 47 Albertů adresu nemá, jejich web ano: 'Soběslavská 3045 , 39005 Tábor' -> 'Soběslavská 3045, Tábor'"""
+        a = None if m["adr"] or m.get("ret") != "Albert" else prodejna_albertu(m["pos"])
+        return re.sub(r"\s*,\s*\d{3} ?\d\d ", ", ", a["adr"]) if a else m["adr"]
     rozvoz = (nacti("rozvoz.json") or {}).get("pivovary", {}); podle_id = {m["id"]: m for m in mista}
     rozvoz = {k: {i: q for i, q in z.items() if i in podle_id} for k, z in rozvoz.items()}
     seznamy = {k: {podle_id[i]["ret"] for i in z} for k, z in rozvoz.items()}
@@ -321,7 +326,7 @@ def hlavni():
             if 1 - q >= .1: b.append([I[k], round((1 - q) * 100), sorted(KOD[x] for x in z)])
         if b or piva:
             b.sort(key=lambda x: -x[1])
-            out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": m["adr"], "w": m["web"], "b": b[:45], "x": [[z, I[k], round(c) if 9 <= c <= 400 else 0, round(q * 100)] + ks for n, k, c, q, *ks in piva for z in [nazev(n, piv[k])] if z][:200]})
+            out.append({"i": m["id"], "n": m["n"], "t": m["typ"], "p": m["pos"], "a": adresa(m), "w": m["web"], "b": b[:45], "x": [[z, I[k], round(c) if 9 <= c <= 400 else 0, round(q * 100)] + ks for n, k, c, q, *ks in piva for z in [nazev(n, piv[k])] if z][:200]})
     # Plnou šanci "přímo v pivovaru" má jen ten, jehož web žije nebo je členem svazu; u ostatních nevíme, jestli ještě vaří (podíl je předpoklad)
     sv = nacti("svaz.json") or {}
     clenove = {STEJNE.get(k, k) for k in sv.get("v_mape", [])} | {STEJNE.get(klic(c["n"]), klic(c["n"])) for c in sv.get("chybi", [])}   # členství ve svazu je také doklad
