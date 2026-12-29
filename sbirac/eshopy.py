@@ -18,9 +18,11 @@ DOSTUP = re.compile(r"(?i)\"availability\"\s*:\s*\"[^\"]*?(InStock|OutOfStock|Pr
 SKL = re.compile(r"(?i)\bskladem\b(?!\s*(?:není|0\b))|\bna sklad[ěe]\b|\bihned k (?:odeslání|odběru)|\d+\s*ks skladem")
 ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b|whisk|\brum\b|vodka|\bgin\b|likér|palírna|chivas|\byears\b|\d{2} ?y\.?o\b|expirac|\bpack\b|^(?:plechovkové|lahvové|sudové|točené|čepované) pivo$")
 PRYC = "pryc"
-CTENI = 2      # zvýšit při každé opravě produkt(), která mění údaj o skladu
+CTENI = 3      # zvýšit při každé opravě produkt(), která mění údaj o skladu
 TEDNE = re.compile(NENI.pattern + r"|\bna (?:objednání|objednávku|dotaz)\b|\bod objednání\b|\bskladem do \d+ (?:prac\w* )?dn")      # "skladem do 10 dnů od objednání" není pivo, pro které se dá dojít
 SUD = re.compile(r"(?i)\b(sud(y|ek|ov[éýá])?|soud(ek|ky|kov[éýá])?|kegy?)\b")
+VELKY = re.compile(r"(?i)(?<![\d.,x×])(?:5|10|15|20|25|30|50)\s*l(?:itr\w*)?\b")
+VELKY_POPIS = re.compile(r"(?i)\bsud keg\b|\b(?:balení|obal|typ obalu):?[ |]*(?:sud|soudek|keg)\b|\b(?:obsah|objem):?[ |]*(?:5|10|15|20|25|30|50)\s*l\b")
 host = lambda u: urllib.parse.urlsplit(u).netloc.removeprefix("www.")
 
 
@@ -78,6 +80,7 @@ def produkt(h, u, V, SL):
     if not k: return None
     if '"Product"' not in ld and not re.search(r"\d\s*°|\d,\d+\s*[lL]\b", n) and not re.search(r"\d", urllib.parse.urlsplit(u).path.rstrip("/").rsplit("/", 1)[-1]): return None      # kategorie
     if not (re.search(r"\d\s*°", n + okoli[:900]) or re.search(r"(?i)\bpiv[oa]\b|ležák|ipa\b|\bapa\b|stout|\bale\b", n + " " + cesta + " " + okoli[:150])): return None
+    if VELKY.search(t1) or VELKY_POPIS.search(okoli[:500]): return None      # sud poznáme i podle objemu v nadpisu nebo podle řádku "Balení: sud KEG"
     d = DOSTUP.search(ld) or DOSTUP.search(h); s = re.sub(" ", "", next(g for g in d.groups() if g).lower()) if d else ""
     ne, ano = TEDNE.search(okoli), SKL.search(okoli); text = None if not (ne or ano) else 0 if ne and (not ano or ne.start() <= ano.start()) else 1      # platí první údaj za nadpisem, další patří podobným produktům
     if s in ("instock", "limitedavailability"): sk = 0 if text == 0 and ne.start() < 700 else 1      # doplněk hlásí skladem, ale stránka píše vyprodáno
@@ -115,10 +118,10 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         m = mapa(web, slugy)
         if m: S["mapa"], S["cas_mapy"] = m, ted
     P = S["p"]
-    if not jen_sklad and S.get("cteni") != CTENI:      # opravené čtení stránky: nejasné výsledky přečíst znovu hned, u malého obchodu všechny
-        S["cteni"] = CTENI
+    if not jen_sklad and S.get("cteni") != CTENI:      # opravené čtení stránky: nejasné výsledky přečíst znovu hned, a když je vyprodaných málo, i je: stojí na nich, jestli obchodu věříme
+        S["cteni"] = CTENI; malo = sum(bool(x[1]) and x[1][3] == 0 for x in P.values()) <= 250
         for x in P.values():
-            if x[1] and x[1][3] != 1 and (x[1][3] is None or len(P) < 100): x[0] = 0
+            if x[1] and x[1][3] != 1 and (x[1][3] is None or malo): x[0] = 0
     # Obchod, který o skladu nic neříká, nemá smysl procházet dál; jednou za měsíc zkusíme, jestli se to nezměnilo
     zna = sum(bool(x[1]) and x[1][3] is not None for x in P.values())
     if len(P) > 300 and zna < .02 * len(P) and ted - max(x[0] for x in P.values()) < 30 * 86400: strop = 0

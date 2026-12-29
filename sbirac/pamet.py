@@ -29,6 +29,7 @@ def pridej(M, D, R, jmena):
     sklad = {w: sorted({bez(x[0]) for x in p if x[3] == 1}) for w, p in D["piva"].items()}
     zminky = {w: sorted({bez(x[0]) for x in p if x[3] != 0}) for w, p in D["piva"].items()}
     regal = {x[5]: [x[2], x[3]] for x in (R or {"piva": []})["piva"]}
+    if M.get("znaceni", 1) != D.get("znaceni", 1): M["rozlisuje"], M["znaceni"] = dict(D.get("rozlisuje", {})), D.get("znaceni", 1)      # zpřesněné poznání vyprodaných: dřívější maxima neplatí
     znacil = dict(M.get("rozlisuje") or {})
     for w, n in D.get("rozlisuje", {}).items(): M.setdefault("rozlisuje", {})[w] = max(n, M["rozlisuje"].get(w, 0) if "rozlisuje" in M else 0)
     # Přechod obchodu na úplný průchod produktů je jiný zdroj: dosavadní měření pro něj neplatí a nic z toho, co teď uvidíme poprvé, není novinka
