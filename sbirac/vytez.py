@@ -8,14 +8,14 @@ BLOK = re.compile(r"(?i)</?(div|li|p|br|h\d|a|td|tr|span|article|section|option|
 STUPEN = r"(?:\d{1,2}(?:[.,]\d)?\s*(?:°|˚|º|%|stup))"
 SKLAD = re.compile(r"(?i)\b(skladem|na sklad[eě]|do košíku|koupit|přidat do)\b")
 NENI = re.compile(r"(?i)\b(vyprodáno|není skladem|nedostupn|není k dispozici|momentálně není(?!.{0,25}(?:recenz|hodnocen|komentář|přidán)))")
-OBJEM = re.compile(r"(?<![\d.,])(0[.,]\d{1,2}|1(?:[.,][05]\d?)?)\s*(?:l|L|litr)\b|(?<!\d)(330|440|500|750)\s*ml\b")
+OBJEM = re.compile(r"(?<![\d.,])(0[.,]\s?\d{1,2}|1(?:[.,][05]\d?)?)\s*(?:l|L|litr)\b|(?<!\d)(330|440|500|750)\s*ml\b")
 
 
 def objem(*texty):
     """Objem v litrech z názvu nebo okolí, 0 když není jasný"""
     for t in texty:
         m = OBJEM.search(t)
-        if m: return round(int(m[2]) / 1000, 2) if m[2] else float(m[1].replace(",", "."))
+        if m: return round(int(m[2]) / 1000, 2) if m[2] else float(re.sub(r"\s", "", m[1]).replace(",", "."))
     return 0
 
 

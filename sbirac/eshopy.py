@@ -18,10 +18,10 @@ DOSTUP = re.compile(r"(?i)\"availability\"\s*:\s*\"[^\"]*?(InStock|OutOfStock|Pr
 SKL = re.compile(r"(?i)\bskladem\b(?!\s*(?:není|0\b))|\bna sklad[ěe]\b|\bihned k (?:odeslání|odběru)|\d+\s*ks skladem")
 ODPAD = re.compile(r"(?i)\d\s*x\s*\d|multipack|degusta|balíček|sada|kazet|sklenic|soud(?:ek)?\b|\bkeg\b|poukaz|trič|nealko|předplat|dárk|otvírák|\bset\b|mix\b|whisk|\brum\b|vodka|\bgin\b|likér|palírna|chivas|\byears\b|\d{2} ?y\.?o\b|expirac|\bpack\b|^(?:plechovkové|lahvové|sudové|točené|čepované) pivo$")
 PRYC = "pryc"
-CTENI = 3      # zvýšit při každé opravě produkt(), která mění údaj o skladu
+CTENI = 4      # zvýšit při každé opravě produkt(), která mění údaj o skladu
 TEDNE = re.compile(NENI.pattern + r"|\bna (?:objednání|objednávku|dotaz)\b|\bod objednání\b|\bskladem do \d+ (?:prac\w* )?dn")      # "skladem do 10 dnů od objednání" není pivo, pro které se dá dojít
 SUD = re.compile(r"(?i)\b(sud(y|ek|ov[éýá])?|soud(ek|ky|kov[éýá])?|kegy?)\b")
-VELKY = re.compile(r"(?i)(?<![\d.,x×])(?:5|10|15|20|25|30|50)\s*l(?:itr\w*)?\b")
+VELKY = re.compile(r"(?i)(?<![\d.,x×])(?<!\b[01][.,]\s)(?:5|10|15|20|25|30|50)\s*l(?:itr\w*)?\b")      # "0, 5 l" s mezerou je půllitr, ne pětilitr
 VELKY_POPIS = re.compile(r"(?i)\bsud keg\b|\b(?:balení|obal|typ obalu):?[ |]*(?:sud|soudek|keg)\b|\b(?:obsah|objem):?[ |]*(?:5|10|15|20|25|30|50)\s*l\b")
 host = lambda u: urllib.parse.urlsplit(u).netloc.removeprefix("www.")
 
@@ -122,6 +122,8 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
         S["cteni"] = CTENI; malo = sum(bool(x[1]) and x[1][3] == 0 for x in P.values()) <= 250
         for x in P.values():
             if x[1] and x[1][3] != 1 and (x[1][3] is None or malo): x[0] = 0
+        nic = [u for u, x in P.items() if not x[1] and re.search(r"(?<!\d)0-\d+-?l(?!\w)", u)]
+        for u in nic if len(nic) <= 300 else []: P[u][0] = 0      # "0-5l" v adrese, a přitom to prý není pivo
     # Obchod, který o skladu nic neříká, nemá smysl procházet dál; jednou za měsíc zkusíme, jestli se to nezměnilo
     zna = sum(bool(x[1]) and x[1][3] is not None for x in P.values())
     if len(P) > 300 and zna < .02 * len(P) and ted - max(x[0] for x in P.values()) < 30 * 86400: strop = 0
@@ -144,7 +146,8 @@ def obchod(web, konec, jen_sklad, V, slugy, strop, SL):
             if x and len(x) > 2 and x[2] and x[2] > 2: del P[u]
             continue
         chyb = 0; n += 1
-        P[u] = [round(time.time()), produkt(r[1], r[0], V, SL) if host(r[0]) == host(web) and len(urllib.parse.urlsplit(r[0]).path) > 2 else None]
+        q = produkt(r[1], r[0], V, SL) if host(r[0]) == host(web) and len(urllib.parse.urlsplit(r[0]).path) > 2 else None
+        P[u] = [round(time.time()) - (30 * 86400 if not q and (P.get(u) or [0, None])[1] else 0), q]      # pivo, kterému najednou nerozumíme, zkusit hned příště, ne až za měsíc
         if n % 50 == 0: STAV.mkdir(exist_ok=True); f.write_text(json.dumps(S, ensure_ascii=False))
     STAV.mkdir(exist_ok=True); f.write_text(json.dumps(S, ensure_ascii=False))
     piva = [x[1] for x in P.values() if x[1] and x[1][3] == 1 and time.time() - x[0] < 40 * 3600]
