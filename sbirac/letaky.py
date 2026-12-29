@@ -9,10 +9,13 @@ MES = None
 
 def hlavni():
     V, o, dnes = vzory(seznam()), {}, datetime.date.today()
-    for s in range(1, 9):
+    pred = None
+    for s in range(1, 13):
         r = stahni("https://www.kupi.cz/slevy/pivo" + (f"?page={s}" if s > 1 else ""), 2)
         if not r: break
-        R, kdo, nove = radky(r[1]), None, 0
+        R, kdo = radky(r[1]), None; tady = [x for x in R if x.startswith("Pivo ") and len(x) < 110][2:]
+        if not tady or tady == pred: break      # konec výpisu; stránka jen s velkými značkami konec neznamená
+        pred = tady
         for i, x in enumerate(R):
             if x.startswith("Pivo ") and len(x) < 110: kdo = x[5:]
             m = re.match(RET, x)
@@ -27,8 +30,12 @@ def hlavni():
                 do = datetime.date(rok, int(d[2]), int(d[1])).isoformat()
             ret = {"BILLA": "Billa"}.get(m[1], m[1].split()[0])
             z = (ret, k, kdo)
-            if z not in o: o[z] = [ret, k, kdo, float(c[1].replace(",", ".")) if c else 0, do, objem(t)]; nove += 1
-        if not nove: break
+            if z not in o: o[z] = [ret, k, kdo, float(c[1].replace(",", ".")) if c else 0, do, objem(t)]
+    # Když web vrátí zlomek, platí i dřívější akce, které ještě neskončily
+    stare = [x for x in (nacti("letaky.json") or {"akce": []})["akce"] if x[4] and x[4] >= dnes.isoformat()]
+    if o and len(o) < .5 * len(stare):
+        print("POZOR: letáků je málo", len(o), "z", len(stare), "- nechávám i dřívější platné")
+        for x in stare: o.setdefault((x[0], x[1], x[2]), x)
     if o: uloz("letaky.json", {"cas": int(time.time()), "akce": sorted(o.values(), key=str)})
     print(len(o), "akcí;", list(o.values())[:12])
 
