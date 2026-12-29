@@ -366,6 +366,13 @@ def hlavni():
             s_ = next((y for y in o["b"] if y[0] == I[k]), None)
             if s_: s_[1] = round(100 - (100 - s_[1]) * (100 - p_) / 100); s_[2].append(KOD["mapa"])
             else: o["b"].append([I[k], p_, [KOD["mapa"]]])
+    # Pivovar s výčepem je v mapě často ještě jednou jako hospoda. Je to jedno místo: nesmí se počítat dvakrát ani hlásit jako "a 2 další místa"
+    jadro = lambda n: " ".join(w for w in bez(n).split() if w not in ("pivovar", "minipivovar", "pivovarska", "restaurace", "hospoda", "hostinec", "pivnice", "pub", "rodinny", "mestsky", "a"))
+    doma_m = {m["b"][0][0]: m for m in out if m["t"] == "pivovar"}
+    def totez_misto(o, b):
+        m = doma_m.get(b[0])
+        return m and not any(x[1] == b[0] for x in o["x"]) and km(m["p"], o["p"]) < .15 and (jadro(m["n"]) == jadro(o["n"]) or m["w"] and m["w"] == o["w"])
+    for o in hosp.values(): o["b"] = [b for b in o["b"] if not totez_misto(o, b)]
     out += [o for o in hosp.values() if o["b"]]
     if N < 15 or stara and len(out) < .7 * len(stara["mista"]) or stara and sum(len(x["x"]) for x in out) < .3 * sum(len(x["x"]) for x in stara["mista"]):
         raise SystemExit("Výsledek je podezřele malý, nechávám předchozí data")
