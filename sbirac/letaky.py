@@ -26,7 +26,7 @@ def hlavni():
             c, d = re.search(r"(\d+(?:,\d+)?) Kč", t), re.search(r"do \w+ (\d+)\. (\d+)\.", t)
             do = None
             if d:
-                rok = dnes.year + (int(d[2]) < dnes.month - 6)
+                rok = dnes.year + (int(d[2]) < dnes.month - 6) - (int(d[2]) > dnes.month + 6)      # v lednu je "do 31. 12." loňský prosinec
                 do = datetime.date(rok, int(d[2]), int(d[1])).isoformat()
             ret = {"BILLA": "Billa"}.get(m[1], m[1].split()[0])
             z = (ret, k, kdo)
