@@ -1361,5 +1361,9 @@
  "weby_obchodu": {
   "n5174433124": "https://www.pivniordinace.cz/",
   "n7060176585": "https://www.metrpiva.cz/"
+ },
+ "_doby": "Otevírací doba, kterou má mapa prokazatelně špatně; zdroj je web obchodu. Pivní maják má od dubna do prosince navíc So a Ne 10-16",
+ "doby": {
+  "n11244346352": "Mo,Fr 08:00-18:00; Tu-Th 08:00-16:00; PH off"
  }
 }

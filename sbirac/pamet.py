@@ -103,7 +103,10 @@ def nove(M, w, n, dnes, okno=7):
     v = M.get("videno", {}).get(w)
     if not v or w != "regal" and pravdepodobnost(M["zminky"].get(w)) < .88: return 0
     q = v["piva"].get(bez(n))
-    return q[0] if q and q[0] > v["od"] and q[0] > M["pivovary"].get(q[2], q[0]) and dnes - q[0] <= okno else 0
+    if not (q and q[0] > v["od"] and q[0] > M["pivovary"].get(q[2], q[0]) and dnes - q[0] <= okno): return 0
+    # Velký katalog čteme pokaždé trochu jinak: když se u obchodu bez ověřeného skladu objeví celá dávka "nových" piv naráz, změnilo se čtení, ne nabídka
+    davka = sum(x[0] == q[0] for x in v["piva"].values())
+    return 0 if w != "regal" and not jisty_obchod(M, w) and davka > max(6, .1 * len(v["piva"])) else q[0]
 
 
 prazdna = lambda: {"sklad": {}, "regal": {}, "zminky": {}, "videno": {}, "pivovary": {}, "rozlisuje": {}, "rezim": {}, "cteni": {}, "minule": None}

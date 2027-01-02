@@ -379,7 +379,7 @@ def hlavni():
     nazvu, ruznych = sjednot(out, piv, K); print("názvů", nazvu, "-> piv", ruznych); zprava["nazvy"] = [nazvu, ruznych]
     for m in out:
         if "y" in m and not m["y"]: del m["y"]
-    oteviraci = {m["id"]: m["oh"] for m in mista + nacti("hospody_web.json", []) + nacti("hospody.json", []) if m.get("oh")} | doby
+    oteviraci = {m["id"]: m["oh"] for m in mista + nacti("hospody_web.json", []) + nacti("hospody.json", []) if m.get("oh")} | doby | nacti("doplnky.json").get("doby", {})
     web_doby = {m["id"]: D.get("doby", {})[m["web"]] for m in mista if m["web"] in D.get("doby", {})}
     for i, o in web_doby.items(): oteviraci.setdefault(i, o)
     for m in out:
