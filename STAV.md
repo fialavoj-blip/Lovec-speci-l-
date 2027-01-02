@@ -1,6 +1,6 @@
 # Stav projektu
 
-Aktualizováno 30. 12. 2026. Venku je **verze 9.1** (versionCode 91), vše je ve větvi `main`.
+Aktualizováno 2. 1. 2027. Venku je **verze 9.1** (versionCode 91), vše je ve větvi `main`.
 
 ## Co přináší 9.1 (zpětná vazba testera z 28. 12. 2026)
 1. **Místní pivovary v Albertu.** Obora měla v Táboře jen 25 %, protože podíl zásobovaných prodejen táhla dolů velká města. Teď se počítá podle toho, kolikátá nejbližší prodejna to pro pivovar je (`dosah_albertu`), a vychází 38–52 %. Tester čeká skoro jistotu, tu ale zatím nic nedokládá: web Obory Albert nejmenuje a stránku Albertu se 28. 12. ověřit nepodařilo (403). Rozhodnou hlášení Měli a Neměli z těch tří prodejen.
@@ -35,14 +35,14 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 
 `data/doplnky.json` jsou ruční opravy faktů: chybějící a zavřené pivovary, správné weby, potvrzení z místa.
 
-## Co je změřené (30. 12. 2026)
+## Co je změřené (2. 1. 2027)
 | Zdroj | Výsledek | Jak |
 |---|---|---|
-| Regál Beershopu, 3 a víc kusů | 99 % z 2 250 | pivo tam bylo i další den |
-| Poslední dva kusy na regálu | 82 % z 129 | totéž |
-| E-shop „skladem“, prověřené obchody, které značí i vyprodané | 97 % z 1 519 | totéž |
+| Regál Beershopu, 3 a víc kusů | 99 % z 2 733 | pivo tam bylo i další den |
+| Poslední dva kusy na regálu | 84 % z 153 | totéž |
+| E-shop „skladem“, prověřené obchody, které značí i vyprodané | 96 % z 2 547 | totéž |
 | E-shopy, které vyprodané neznačí nebo kolísají | 98 %, ale **nic to nedokazuje** | „skladem“ tam bývá jen tlačítko do košíku |
-| Tipy předem označené jako jisté | **98,3 % z 3 364**, sedm dní po sobě 97,0–99,7 % | vždy jen s tím, co bylo známo předem |
+| Tipy předem označené jako jisté | **97,6 % z 5 104**, devět dní 94,5–99,7 % (nejníž na Silvestra, kdy obchody vyprodávaly) | vždy jen s tím, co bylo známo předem |
 | Pivo jen vypsané na webu, bez skladu | 28 % po pivech, 16–70 % podle obchodu | obchody, které značí i vyprodané |
 | Pivovar s otevírací dobou a aktivitou za poslední rok | 13 ze 14 žije | Pivní deníček nebo datum na vlastním webu |
 | Pivovar bez důkazu provozu | asi 7 z 9, z toho 2 vedené jako zavřené | Pivní deníček |
@@ -77,19 +77,22 @@ Appka pro Android (a webový náhled) pro milovníka speciálů: ukáže konkré
 - Sklad se četl od prvního výskytu názvu na stránce, tedy často z menu nebo z podobných produktů. Teď platí první údaj za skutečným nadpisem (`eshopy.produkt`). Sudy a „na objednání“ nejsou pivo skladem. Po každé opravě čtení zvýšit `eshopy.CTENI`: nejasné stránky se přečtou hned a `pamet.py` změnu nezapočítá obchodu jako chybu.
 - Vyprodané se počítá jen u konkrétního piva. Dřív stačila zmínka kdekoliv na webu, a tak se mezi jisté dostal obchod s větou „momentálně není přidána žádná recenze“. Když se změní způsob poznání, zvyšuje se `znaceni` ve `vytez.py` a dřívější maxima přestanou platit.
 - Sud se pozná i z objemu v nadpisu a z popisu. Pozor na zápis „0, 5 l“ s mezerou: filtr ho četl jako pětilitr a smazal celý obchod. Po každé úpravě `eshopy.produkt` porovnat, která piva v obchodech ubyla. Pivo, kterému čtení najednou nerozumí, se zkouší znovu hned další noc.
-- Letáky končily na první stránce bez menších pivovarů a sběr 29. 12. kvůli tomu spadl na pojistce. Teď se čte až do prázdné stránky, a když web vrátí jen zlomek, zůstávají platné dřívější akce. Do cloudu někdy nevrátí nic (30. 12. znovu 0, platí tedy akce z 29. 12.); až všechny skončí, zůstane jen předpoklad sortimentu řetězců.
+- Letáky končily na první stránce bez menších pivovarů a sběr 29. 12. kvůli tomu spadl na pojistce. Teď se čte až do prázdné stránky, a když web vrátí jen zlomek, zůstávají platné dřívější akce. Do cloudu někdy nevrátí nic; mezitím platí poslední akce a po skončení samy zmizí (ověřeno přes Nový rok).
+- Velký katalog čteme pokaždé trochu jinak (Pivní lednice 88 až 181 piv), takže stará piva vypadala jako nová. U obchodu bez ověřeného skladu se dávka nad 10 % sortimentu za den nebere jako novinky (`pamet.nove`).
+- Mapa může mít nesmyslnou otevírací dobu (Pivní maják měl dvakrát „Mo, Fr“ a v úterý až čtvrtek vycházel zavřený). Oprava podle webu obchodu patří do `doplnky.json`, klíč `doby`.
+- `model.py` spuštěný ručně ze starších důkazů jistotu schválně snižuje, takže jistých vyjde míň. Takový `app.json` neukládat, spustit `sber.yml`. Před měřením v náhledu spustit `python3 app/feed.py`.
 - Mapa webu obsahuje i smazané produkty; 404 se odškrtne, jinak se průchod každou noc zasekl na stejném místě.
 - Obrazovka zjišťování polohy visela bez odpovědi telefonu; má pojistku 18 s.
 - Obora v Táboře svítila stejně slabě jako prodejna uprostřed Prahy. Průměr přes různě velká města není vlastnost prodejny; `zkouska.py` hlídá, že nejbližší prodejny mají výrazně víc než vzdálenější.
 - Stránka otevřená ze souboru (`file://`) má v Chromiu občas prázdnou paměť, v pokusu 2 až 5 z 12 otevření, přes webovou adresu ani jednou. Appka v telefonu se otevírá také ze souboru, takže to nejspíš vysvětluje dřívější mizení nastavení. Nastavení a hlášení drží záloha v Androidu, ale „Později“ u nové verze a zavřený vzkaz se můžou ukázat znovu.
 
 ## Co běží samo
-- `sber.yml`: 11:23 UTC celý sběr, 15:23 UTC jen sklad a regál.
+- `sber.yml`: 11:23 UTC celý sběr, 15:23 UTC jen sklad a regál. GitHub umí naplánovaný běh zpozdit o hodiny (1. 1. o 7,5 h). Pád běhu ohlásí GitHub e-mailem majiteli repozitáře.
 - `eshopy.yml`: 0:17 UTC, až 5 hodin, projde celé e-shopy produkt po produktu (`eshopy.py`). Stav drží mezipaměť GitHubu (`.eshopy`), výsledek `data/eshopy.json`. První průchod spuštěn 26. 12. 2026. Obchod se do „skoro jistě“ dostane, až když má v datech aspoň 3 vyprodaná piva a 15 pozorování s výdrží 90 %.
 - `./vzkaz.sh "Text" [hodin]`: krátký vzkaz do appky (od verze 9.0). Repozitář je veřejný, žádná jména.
 
 ## Další kroky
-1. **E-shopy, stav 30. 12.:** jistých piv v obchodech 801 (28. 12. jich bylo 554). Jisté jsou Domácí pivotéka (Uherské Hradiště), Expres nápoje (Liberec), JASO CC (Brno, dvě prodejny), Pivotéka U Kačera (pivkodomu.cz), Klub malých pivovarů (Plzeň), Pivotéka.cz (Olomouc), Betelné škopek (Brno), TREK Cash & Carry a nově Beer Butik (Brno). **Chmelbouda** 30. 12. z jistých vypadla správně: před Silvestrem se tam za den vyprodalo 13 ze 47 piv, výdrž klesla na 83 %. **Pivní ochutnávka** (Pardubicko) přešla na úplný průchod až při odpoledním sběru, první srovnávací den má proto 30. 12. a vrátit se může 31. 12. po poledním sběru. Mimo jisté zůstává Drink & Wine (vyprodané neznačí) a Pivní maják (13 pozorování, chybí dvě; prodává hlavně sudy). Okolí Barrandova má 151 jistých piv (28. 12. 163), protože se vyprodával Beershop.
+1. **E-shopy, stav 2. 1. 2027:** jistých piv v obchodech 777. Jisté jsou Beershop (Praha, Brno), Betelné škopek, Beer Butik a JASO CC (Brno), Pivotéka.cz (Olomouc), Expres nápoje (Liberec), Pivotéka U Kačera (pivkodomu.cz), Domácí pivotéka (Uherské Hradiště), Pivní ochutnávka (Pardubicko, zpátky od 31. 12.), TREK Cash & Carry, VínoPivotéka u Čápa a nově **Pivní maják** u Barrandova (6 piv, hlavně litrové lahve; sudy se vynechávají). Mimo jisté jsou Chmelbouda a Klub malých pivovarů (oba se před Silvestrem vyprodaly, výdrž spadla pod 90 %; vrátí se samy) a Drink & Wine (vyprodané neznačí). Okolí Barrandova má 155 jistých piv.
    **Rojal: odloženo na příští větší verzi** (rozhodnutí autora 29. 12.). eshop.rojal.cz píše u každého piva kusy zvlášť pro sedm prodejen: Uherský Brod, Uherské Hradiště, Kroměříž, Kyjov, Valašské Meziříčí, Zlín, Opava. Zatím se to nečte a sklad se přisuzuje jen Kyjovu, takže je správně jen „Možná“. V nabídce je asi 20 speciálů, z toho 12 od Nachmelené opice, zbytek jsou ležáky. Přínos: první doklad pro menší města na Moravě, pro Prahu nic.
 2. Untappd: **odloženo.** Osobní RSS kanál už v nastavení účtu není (ověřeno na běžném účtu 26. 12. 2026), API nové žádosti podle posledních zpráv nepřijímá, stahování webu zakazují podmínky. Zbývá jen export historie (placený Insider, CSV/JSON) jako jednorázový import. Stavět, až když ho tester opravdu bude mít. Mezitím funguje odkaz „Najít na Untappd“ a sdílení piva do Lovce.
 3. Od testera si vyžádat hlášení s řádkem `POLOHA` a zjistit, proč mu poloha nešla.
